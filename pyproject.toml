@@ -7,7 +7,7 @@ name = "ankitui"
 version = "0.1.0"
 description = "A terminal UI for Anki collections, built with Textual"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 license = { text = "AGPL-3.0-or-later" }
 dependencies = [
     "textual>=0.80",
