@@ -48,7 +48,7 @@ class ImportResult:
             f"Notes added: {self.notes_added}",
             f"Notes updated: {self.notes_updated}",
             f"Notes skipped (already present): {self.notes_skipped}",
-            f"Cards added: {self.cards_added}",
+            f"Cards added: {self.cards_added}"
         ]
         if self.decks_added:
             lines.append(f"Decks created: {', '.join(self.decks_added)}")
@@ -87,7 +87,11 @@ class Package:
             convert_to_schema11(raw, self.col_path)
             self.latest = True
         elif "collection.anki21" in names or "collection.anki2" in names:
-            name = "collection.anki21" if "collection.anki21" in names else "collection.anki2"
+            name = (
+                "collection.anki21"
+                if "collection.anki21" in names
+                else "collection.anki2"
+            )
             raw = os.path.join(self.tmpdir, "raw.anki2")
             with open(raw, "wb") as f:
                 f.write(self.zip.read(name))
@@ -138,7 +142,11 @@ class _Source:
 
         now = int(time.time())
         return sched_timing_today(
-            self.crt, now, self.conf.get("creationOffset"), local_minutes_west(now), self.conf.get("rollover", 4)
+            self.crt,
+            now,
+            self.conf.get("creationOffset"),
+            local_minutes_west(now),
+            self.conf.get("rollover", 4)
         ).days_elapsed
 
 
@@ -146,13 +154,13 @@ def _notetype_schema(nt: dict) -> tuple:
     return (
         nt.get("type", 0),
         tuple(f["name"] for f in sorted(nt["flds"], key=lambda f: f["ord"])),
-        len(nt["tmpls"]),
+        len(nt["tmpls"])
     )
 
 
 _MEDIA_RE = (
     re.compile(r"(?i)(<img[^>]*?src=[\"']?)([^\"'>\s]+)"),
-    re.compile(r"(\[sound:)([^\]]+)(\])"),
+    re.compile(r"(\[sound:)([^\]]+)(\])")
 )
 
 
@@ -191,7 +199,9 @@ def _merge(col: "Collection", pkg: Package) -> ImportResult:
                 continue
             match = None
             for existing in col.models.values():
-                if existing["name"] == snt["name"] and _notetype_schema(existing) == _notetype_schema(snt):
+                if existing["name"] == snt["name"] and _notetype_schema(
+                    existing
+                ) == _notetype_schema(snt):
                     match = existing
                     break
             if match is not None:
@@ -213,7 +223,11 @@ def _merge(col: "Collection", pkg: Package) -> ImportResult:
                 return did_map[sdid]
             sdeck = src.decks.get(str(sdid))
             if sdeck is None:
-                did_map[sdid] = col.current_deck_id() if not col.get_deck(col.current_deck_id())["dyn"] else 1
+                did_map[sdid] = (
+                    col.current_deck_id()
+                    if not col.get_deck(col.current_deck_id())["dyn"]
+                    else 1
+                )
                 return did_map[sdid]
             name = sdeck["name"]
             existing = col.deck_id_by_name(name)
@@ -240,13 +254,20 @@ def _merge(col: "Collection", pkg: Package) -> ImportResult:
             return existing
 
         # --- notes
-        guid_map = {g: (nid, mid, mod) for nid, g, mid, mod in col.db.execute("SELECT id, guid, mid, mod FROM notes")}
+        guid_map = {
+            g: (nid, mid, mod)
+            for nid, g, mid, mod in col.db.execute(
+                "SELECT id, guid, mid, mod FROM notes"
+            )
+        }
         note_id_map: dict[int, int] = {}
         update_notes: set[int] = set()
         src_today = src.today()
         tgt_today = col.today
         day_delta = tgt_today - src_today
-        new_pos_rows = src.db.execute("SELECT min(due) FROM cards WHERE type = 0").fetchone()
+        new_pos_rows = src.db.execute(
+            "SELECT min(due) FROM cards WHERE type = 0"
+        ).fetchone()
         min_src_pos = new_pos_rows[0] or 0
         next_pos = int(col.conf.get("nextPos", 1))
         max_pos_used = next_pos - 1
@@ -291,7 +312,9 @@ def _merge(col: "Collection", pkg: Package) -> ImportResult:
         existing_ords = {}
         for nid, ord_ in col.db.execute("SELECT nid, ord FROM cards"):
             existing_ords.setdefault(nid, set()).add(ord_)
-        for row in src.db.execute(f"SELECT {CARD_COLUMNS} FROM cards ORDER BY id").fetchall():
+        for row in src.db.execute(
+            f"SELECT {CARD_COLUMNS} FROM cards ORDER BY id"
+        ).fetchall():
             card = Card.from_row(row)
             tnid = note_id_map.get(card.nid)
             if tnid is None:
@@ -306,7 +329,11 @@ def _merge(col: "Collection", pkg: Package) -> ImportResult:
                     card.due = card.odue
                 card.odue = 0
                 if card.queue == consts.QUEUE_PREVIEW:
-                    card.queue = consts.QUEUE_REV if card.type == consts.CARD_TYPE_REV else card.type
+                    card.queue = (
+                        consts.QUEUE_REV
+                        if card.type == consts.CARD_TYPE_REV
+                        else card.type
+                    )
             card.did = map_deck(card.did)
             if card.type == consts.CARD_TYPE_NEW or card.queue == consts.QUEUE_NEW:
                 card.due = next_pos + max(card.due - min_src_pos, 0)
@@ -323,7 +350,10 @@ def _merge(col: "Collection", pkg: Package) -> ImportResult:
             card_id_map[old_id] = card.id
             card.nid = tnid
             card.usn = col.usn()
-            col.db.execute(f"INSERT INTO cards ({CARD_COLUMNS}) VALUES ({','.join('?' * 18)})", card.as_row())
+            col.db.execute(
+                f"INSERT INTO cards ({CARD_COLUMNS}) VALUES ({','.join('?' * 18)})",
+                card.as_row()
+            )
             res.cards_added += 1
         col.conf["nextPos"] = max(next_pos, max_pos_used + 1)
 
@@ -334,7 +364,7 @@ def _merge(col: "Collection", pkg: Package) -> ImportResult:
                 continue
             cur = col.db.execute(
                 "INSERT OR IGNORE INTO revlog VALUES (?,?,?,?,?,?,?,?,?)",
-                (rid, card_id_map[cid], col.usn()) + tuple(row[3:]),
+                (rid, card_id_map[cid], col.usn()) + tuple(row[3:])
             )
             res.revlog_added += cur.rowcount
 
@@ -347,7 +377,10 @@ def _merge(col: "Collection", pkg: Package) -> ImportResult:
                     needed |= media_references(fld)
             for nt in col.models.values():
                 for tmpl in nt["tmpls"]:
-                    for m in re.finditer(r"[\"'](_[^\"']+)[\"']", tmpl["qfmt"] + tmpl["afmt"] + nt.get("css", "")):
+                    for m in re.finditer(
+                        r"[\"'](_[^\"']+)[\"']",
+                        tmpl["qfmt"] + tmpl["afmt"] + nt.get("css", "")
+                    ):
                         needed.add(m.group(1))
             media_dir = col.media_dir
             for name in sorted(needed):
@@ -391,7 +424,11 @@ def import_colpkg(path: str, target_col_path: str) -> None:
     """Replace the collection at target_col_path with the package contents."""
     pkg = Package(path)
     try:
-        media_dir = (target_col_path[:-6] if target_col_path.endswith(".anki2") else target_col_path) + ".media"
+        media_dir = (
+            target_col_path[:-6]
+            if target_col_path.endswith(".anki2")
+            else target_col_path
+        ) + ".media"
         os.makedirs(media_dir, exist_ok=True)
         backup = target_col_path + ".bak"
         if os.path.exists(target_col_path):
@@ -447,9 +484,14 @@ def import_text(col: "Collection", path: str, opts: TextImportOptions) -> Import
             key = key.strip().lower()
             value = value.strip()
             if key == "separator":
-                delimiter = {"tab": "\t", "comma": ",", "semicolon": ";", "space": " ", "pipe": "|", "colon": ":"}.get(
-                    value.lower(), value[:1] or None
-                )
+                delimiter = {
+                    "tab": "\t",
+                    "comma": ",",
+                    "semicolon": ";",
+                    "space": " ",
+                    "pipe": "|",
+                    "colon": ":"
+                }.get(value.lower(), value[:1] or None)
             elif key == "html":
                 allow_html = value.lower() == "true"
             elif key == "tags column":
@@ -493,12 +535,15 @@ def import_text(col: "Collection", path: str, opts: TextImportOptions) -> Import
                 from .utils import field_checksum
 
                 row_ = col.db.execute(
-                    "SELECT id FROM notes WHERE csum=? AND mid=?", (field_checksum(fields[0]), note.mid)
+                    "SELECT id FROM notes WHERE csum=? AND mid=?",
+                    (field_checksum(fields[0]), note.mid)
                 ).fetchone()
                 if row_:
                     existing = col.get_note(row_[0])
                     existing.fields = fields
-                    existing.tags = sorted(set(existing.tags) | set(tags), key=str.lower)
+                    existing.tags = sorted(
+                        set(existing.tags) | set(tags), key=str.lower
+                    )
                     col.update_note(existing)
                     res.notes_updated += 1
                     continue

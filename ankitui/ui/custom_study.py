@@ -7,9 +7,24 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
 from textual.screen import ModalScreen
-from textual.widgets import Button, Input, Label, RadioButton, RadioSet, Select, SelectionList, Static
+from textual.widgets import (
+    Button,
+    Input,
+    Label,
+    RadioButton,
+    RadioSet,
+    Select,
+    SelectionList,
+    Static
+)
 
-from ..core.sched.scheduler import CRAM_ALL, CRAM_DUE, CRAM_NEW, CRAM_REVIEW, CustomStudyError
+from ..core.sched.scheduler import (
+    CRAM_ALL,
+    CRAM_DUE,
+    CRAM_NEW,
+    CRAM_REVIEW,
+    CustomStudyError
+)
 
 OPTIONS = [
     ("new_limit", "Increase today's new card limit"),
@@ -17,7 +32,7 @@ OPTIONS = [
     ("forgot", "Review forgotten cards"),
     ("ahead", "Review ahead"),
     ("preview", "Preview new cards"),
-    ("cram", "Study by card state or tag"),
+    ("cram", "Study by card state or tag")
 ]
 
 PROMPTS = {
@@ -26,14 +41,14 @@ PROMPTS = {
     "forgot": "Review cards forgotten in the last x days:",
     "ahead": "Review cards due in the next x days:",
     "preview": "Preview new cards added in the last x days:",
-    "cram": "Select x cards from the deck:",
+    "cram": "Select x cards from the deck:"
 }
 
 CRAM_KINDS = [
     ("New cards only", CRAM_NEW),
     ("Due cards only", CRAM_DUE),
     ("All review cards in random order", CRAM_REVIEW),
-    ("All cards in random order (don't reschedule)", CRAM_ALL),
+    ("All cards in random order (don't reschedule)", CRAM_ALL)
 ]
 
 
@@ -59,7 +74,9 @@ class CustomStudyScreen(ModalScreen[str | None]):
             yield Static("", id="cs-available")
             yield Label("", id="cs-prompt")
             yield Input("", id="cs-value", restrict=r"-?\d*")
-            yield Select(CRAM_KINDS, allow_blank=False, value=CRAM_NEW, id="cs-cram-kind")
+            yield Select(
+                CRAM_KINDS, allow_blank=False, value=CRAM_NEW, id="cs-cram-kind"
+            )
             with Horizontal(id="cs-tags"):
                 with Vertical():
                     yield Label("Require one or more of these tags:")
@@ -75,8 +92,12 @@ class CustomStudyScreen(ModalScreen[str | None]):
         tags = self.col.tags_in_decks(self.col.child_ids(self.did, include_self=True))
         inc_saved = set(self.col.conf.get(f"customStudyIncludeTags_{self.did}", []))
         exc_saved = set(self.col.conf.get(f"customStudyExcludeTags_{self.did}", []))
-        self.query_one("#cs-include", SelectionList).add_options([(t, t, t in inc_saved) for t in tags])
-        self.query_one("#cs-exclude", SelectionList).add_options([(t, t, t in exc_saved) for t in tags])
+        self.query_one("#cs-include", SelectionList).add_options(
+            [(t, t, t in inc_saved) for t in tags]
+        )
+        self.query_one("#cs-exclude", SelectionList).add_options(
+            [(t, t, t in exc_saved) for t in tags]
+        )
         self.select_option("new_limit")
         self.query_one(RadioSet).focus()
 
@@ -94,7 +115,7 @@ class CustomStudyScreen(ModalScreen[str | None]):
             "forgot": self.col.conf.get("customStudyForgotDays", 1),
             "ahead": self.col.conf.get("customStudyAheadDays", 1),
             "preview": self.col.conf.get("customStudyPreviewDays", 1),
-            "cram": self.col.conf.get("customStudyCramCards", 100),
+            "cram": self.col.conf.get("customStudyCramCards", 100)
         }[key]
         self.query_one("#cs-value", Input).value = str(value)
         available = ""
@@ -133,7 +154,7 @@ class CustomStudyScreen(ModalScreen[str | None]):
                 value,
                 cram_kind=self.query_one("#cs-cram-kind", Select).value,
                 tags_include=include,
-                tags_exclude=exclude,
+                tags_exclude=exclude
             )
         except CustomStudyError as err:
             self.notify(str(err), severity="error")
@@ -142,7 +163,7 @@ class CustomStudyScreen(ModalScreen[str | None]):
             "forgot": "customStudyForgotDays",
             "ahead": "customStudyAheadDays",
             "preview": "customStudyPreviewDays",
-            "cram": "customStudyCramCards",
+            "cram": "customStudyCramCards"
         }.get(key)
         if conf_key:
             self.col.conf[conf_key] = value

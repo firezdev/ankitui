@@ -39,7 +39,7 @@ class BrowserScreen(Screen):
         Binding("u", "set_due", "Set due", show=False),
         Binding("o", "sort", "Sort"),
         Binding("delete", "delete", "Delete"),
-        Binding("a", "add", "Add", show=False),
+        Binding("a", "add", "Add", show=False)
     ]
 
     def __init__(self, query: str = ""):
@@ -55,7 +55,11 @@ class BrowserScreen(Screen):
     def compose(self) -> ComposeResult:
         yield Header()
         with Horizontal(id="browser-search"):
-            yield Input(self.query_text, placeholder='Search, e.g. deck:French is:due tag:verb "some text"', id="search")
+            yield Input(
+                self.query_text,
+                placeholder='Search, e.g. deck:French is:due tag:verb "some text"',
+                id="search"
+            )
             yield Button(icon("browse") + "Search", id="go")
         yield DataTable(id="browser-table", cursor_type="row", zebra_stripes=True)
         with VerticalScroll(id="browser-preview"):
@@ -110,11 +114,27 @@ class BrowserScreen(Screen):
         r = self.col.db.execute(
             "SELECT c.ord, c.did, c.odid, c.queue, c.type, c.due, c.odue, c.ivl, c.factor, c.reps, c.lapses, "
             "n.sfld, n.mid, c.flags, n.tags FROM cards c JOIN notes n ON c.nid = n.id WHERE c.id = ?",
-            (cid,),
+            (cid,)
         ).fetchone()
         if r is None:
             return None
-        ord_, did, odid, queue, ctype, due, odue, ivl, factor, reps, lapses, sfld, mid, flags, tags = r
+        (
+            ord_,
+            did,
+            odid,
+            queue,
+            ctype,
+            due,
+            odue,
+            ivl,
+            factor,
+            reps,
+            lapses,
+            sfld,
+            mid,
+            flags,
+            tags
+        ) = r
         nt = self.col.get_notetype(mid)
         if nt and nt.get("type") == consts.MODEL_CLOZE:
             card_name = f"Cloze {ord_ + 1}"
@@ -130,7 +150,9 @@ class BrowserScreen(Screen):
         real_due = odue if odid and odue else due
         if ctype == consts.CARD_TYPE_NEW:
             due_txt = f"New #{real_due}"
-        elif queue in (consts.QUEUE_LRN, consts.QUEUE_PREVIEW) or (ctype in (1, 3) and real_due > 1_000_000_000):
+        elif queue in (consts.QUEUE_LRN, consts.QUEUE_PREVIEW) or (
+            ctype in (1, 3) and real_due > 1_000_000_000
+        ):
             due_txt = datetime.fromtimestamp(real_due).strftime("%H:%M %m-%d")
         else:
             due_txt = (date.today() + timedelta(days=real_due - today)).isoformat()
@@ -154,7 +176,7 @@ class BrowserScreen(Screen):
             f"{ivl}d" if ctype == consts.CARD_TYPE_REV else "",
             f"{factor // 10}%" if ctype == consts.CARD_TYPE_REV else "",
             str(reps),
-            str(lapses),
+            str(lapses)
         )
 
     def selected_cid(self) -> int | None:
@@ -251,13 +273,20 @@ class BrowserScreen(Screen):
             self.col.save()
             self._refresh_row(cid)
 
-        self.app.push_screen(ChoiceDialog("Flag card", [(str(k), flag_label(k, k == current)) for k in FLAG_NAMES]), done)
+        self.app.push_screen(
+            ChoiceDialog(
+                "Flag card", [(str(k), flag_label(k, k == current)) for k in FLAG_NAMES]
+            ),
+            done
+        )
 
     def action_change_deck(self) -> None:
         cid = self.selected_cid()
         if cid is None:
             return
-        choices = [(str(d["id"]), d["name"]) for d in self.col.all_decks() if not d["dyn"]]
+        choices = [
+            (str(d["id"]), d["name"]) for d in self.col.all_decks() if not d["dyn"]
+        ]
 
         def done(key: str | None) -> None:
             if key is None:
@@ -285,7 +314,9 @@ class BrowserScreen(Screen):
                     self.col.add_tags_to_notes([nid], tag)
                 self._refresh_row(cid)
 
-        self.app.push_screen(PromptDialog("Add Tags", "Tags to add (space separated):"), done)
+        self.app.push_screen(
+            PromptDialog("Add Tags", "Tags to add (space separated):"), done
+        )
 
     def action_remove_tag(self) -> None:
         nid = self._selected_nid()
@@ -299,7 +330,9 @@ class BrowserScreen(Screen):
                     self.col.remove_tags_from_notes([nid], tag)
                 self._refresh_row(cid)
 
-        self.app.push_screen(PromptDialog("Remove Tags", "Tags to remove (space separated):"), done)
+        self.app.push_screen(
+            PromptDialog("Remove Tags", "Tags to remove (space separated):"), done
+        )
 
     def action_toggle_mark(self) -> None:
         nid = self._selected_nid()
@@ -322,7 +355,9 @@ class BrowserScreen(Screen):
                 self.col.sched.forget_cards([cid])
                 self._refresh_row(cid)
 
-        self.app.push_screen(ConfirmDialog("Reset Card", "Reset this card to a new card?"), done)
+        self.app.push_screen(
+            ConfirmDialog("Reset Card", "Reset this card to a new card?"), done
+        )
 
     def action_set_due(self) -> None:
         cid = self.selected_cid()
@@ -336,7 +371,13 @@ class BrowserScreen(Screen):
             self._refresh_row(cid)
 
         self.app.push_screen(
-            PromptDialog("Set Due Date", "Days from today (0 = today, 1 = tomorrow):", "0", restrict=r"-?\d*"), done
+            PromptDialog(
+                "Set Due Date",
+                "Days from today (0 = today, 1 = tomorrow):",
+                "0",
+                restrict=r"-?\d*"
+            ),
+            done
         )
 
     def action_sort(self) -> None:
@@ -349,7 +390,7 @@ class BrowserScreen(Screen):
             "cardReps": "Reviews",
             "cardLapses": "Lapses",
             "cardMod": "Card modified",
-            "noteMod": "Note modified",
+            "noteMod": "Note modified"
         }
 
         def done(key: str | None) -> None:
@@ -370,6 +411,11 @@ class BrowserScreen(Screen):
                 self.search()
 
         self.app.push_screen(
-            ConfirmDialog("Delete Note", "Delete the selected note and all of its cards?", yes="Delete", danger=True),
-            done,
+            ConfirmDialog(
+                "Delete Note",
+                "Delete the selected note and all of its cards?",
+                yes="Delete",
+                danger=True
+            ),
+            done
         )

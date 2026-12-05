@@ -41,7 +41,7 @@ class OverviewScreen(Screen):
         Binding("delete,x", "delete", "Delete"),
         Binding("r", "rebuild", "Rebuild", show=False),
         Binding("E", "empty", "Empty", show=False),
-        Binding("u", "unbury", "Unbury", show=False),
+        Binding("u", "unbury", "Unbury", show=False)
     ]
 
     @property
@@ -91,17 +91,28 @@ class OverviewScreen(Screen):
         self.title = "Overview"
         is_filtered = bool(deck["dyn"])
         title = Text(justify="center")
-        title.append(icon("filtered" if is_filtered else "deck"), style="cyan" if is_filtered else "gold3")
+        title.append(
+            icon("filtered" if is_filtered else "deck"),
+            style="cyan" if is_filtered else "gold3"
+        )
         title.append(deck["name"], style="bold")
         self.query_one("#overview-title", Static).update(title)
         desc = strip_html(deck.get("desc", "") or "")
-        self.query_one("#overview-desc", Static).update(Text(desc, style="italic dim", justify="center") if desc else "")
+        self.query_one("#overview-desc", Static).update(
+            Text(desc, style="italic dim", justify="center") if desc else ""
+        )
         self.query_one("#overview-desc").display = bool(desc)
 
         counts = self.col.sched.counts()
-        self.query_one("#tile-new", Static).update(_tile(counts.new, "New", NEW_COLOR, "new"))
-        self.query_one("#tile-learn", Static).update(_tile(counts.learning, "Learning", LEARN_COLOR, "learn"))
-        self.query_one("#tile-review", Static).update(_tile(counts.review, "To Review", REVIEW_COLOR, "review"))
+        self.query_one("#tile-new", Static).update(
+            _tile(counts.new, "New", NEW_COLOR, "new")
+        )
+        self.query_one("#tile-learn", Static).update(
+            _tile(counts.learning, "Learning", LEARN_COLOR, "learn")
+        )
+        self.query_one("#tile-review", Static).update(
+            _tile(counts.review, "To Review", REVIEW_COLOR, "review")
+        )
 
         stats = Stats(self.col, did)
         card_counts = stats.card_counts()
@@ -116,18 +127,32 @@ class OverviewScreen(Screen):
                 message.append("a", style="bold")
                 message.append(" to add cards.", style="dim")
             else:
-                message.append(icon("trophy") + "Congratulations! You have finished this deck for now.\n", style="bold green3")
+                message.append(
+                    icon("trophy")
+                    + "Congratulations! You have finished this deck for now.\n",
+                    style="bold green3"
+                )
                 extra = []
                 if info.learn_remaining and info.secs_until_next_learn is not None:
-                    extra.append(f"The next learning card will be ready in {time_span(info.secs_until_next_learn)}.")
+                    extra.append(
+                        f"The next learning card will be ready in {time_span(info.secs_until_next_learn)}."
+                    )
                 if info.have_sched_buried or info.have_user_buried:
-                    extra.append("Some related or buried cards were delayed until tomorrow (u to unbury).")
-                if not info.is_filtered and (info.new_remaining or info.review_remaining):
-                    extra.append("Daily limits reached. Use Custom Study (c) to study more today.")
+                    extra.append(
+                        "Some related or buried cards were delayed until tomorrow (u to unbury)."
+                    )
+                if not info.is_filtered and (
+                    info.new_remaining or info.review_remaining
+                ):
+                    extra.append(
+                        "Daily limits reached. Use Custom Study (c) to study more today."
+                    )
                 message.append("\n".join(extra), style="dim")
         else:
             total = counts.new + counts.learning + counts.review
-            message.append(f"{total} card{'s' if total != 1 else ''} to study", style="dim")
+            message.append(
+                f"{total} card{'s' if total != 1 else ''} to study", style="dim"
+            )
         self.query_one("#overview-message", Static).update(message)
 
         parts = [
@@ -135,7 +160,7 @@ class OverviewScreen(Screen):
             (card_counts.learning + card_counts.relearning, "dark_orange"),
             (card_counts.young, "#a3e635"),
             (card_counts.mature, "#16a34a"),
-            (card_counts.suspended + card_counts.buried, "yellow3"),
+            (card_counts.suspended + card_counts.buried, "yellow3")
         ]
         info_text = Text()
         info_text.append_text(proportion_bar(parts, 60))
@@ -144,16 +169,20 @@ class OverviewScreen(Screen):
             f"{icon('cards')}{card_counts.total} cards   {icon('new')}{card_counts.new} new   "
             f"{icon('review')}{card_counts.young + card_counts.mature} review   "
             f"{icon('suspend')}{card_counts.suspended} suspended\n",
-            style="dim",
+            style="dim"
         )
         if today.cards:
             info_text.append(
-                f"{icon('sun')}Studied {today.cards} cards in {today.time_ms / 60000:.1f} min today", style="dim"
+                f"{icon('sun')}Studied {today.cards} cards in {today.time_ms / 60000:.1f} min today",
+                style="dim"
             )
             if today.correct_pct is not None:
                 info_text.append(f" ({today.correct_pct:.0f}% correct)", style="dim")
             info_text.append("\n")
-        info_text.append(f"{icon('calendar')}Due tomorrow: {stats.future_due(2).tomorrow}", style="dim")
+        info_text.append(
+            f"{icon('calendar')}Due tomorrow: {stats.future_due(2).tomorrow}",
+            style="dim"
+        )
         self.query_one("#overview-info", Static).update(Align.center(info_text))
 
         study = self.query_one("#study", Button)
@@ -167,11 +196,14 @@ class OverviewScreen(Screen):
             ("stats", "stats", "Statistics"),
             ("rename", "edit", "Rename"),
             ("export", "export", "Export"),
-            ("delete", "trash", "Delete"),
+            ("delete", "trash", "Delete")
         ):
             self.query_one(f"#{ident}", Button).label = icon(ico) + label
         self.query_one("#deck-actions-title", Static).update(
-            Text(icon("deck") + ("Filtered deck" if is_filtered else "Deck"), style="bold")
+            Text(
+                icon("deck") + ("Filtered deck" if is_filtered else "Deck"),
+                style="bold"
+            )
         )
         self.query_one("#rebuild", Button).label = icon("rebuild") + "Rebuild"
         self.query_one("#empty", Button).label = icon("empty") + "Empty"
@@ -179,7 +211,9 @@ class OverviewScreen(Screen):
         self.query_one("#custom", Button).display = not is_filtered
         self.query_one("#rebuild", Button).display = is_filtered
         self.query_one("#empty", Button).display = is_filtered
-        self.query_one("#unbury", Button).display = info.have_sched_buried or info.have_user_buried
+        self.query_one("#unbury", Button).display = (
+            info.have_sched_buried or info.have_user_buried
+        )
         if not nothing_due:
             study.focus()
 
@@ -251,7 +285,9 @@ class OverviewScreen(Screen):
     def action_browse(self) -> None:
         from .browser import BrowserScreen
 
-        self.app.push_screen(BrowserScreen(deck_query(self.col, self.col.current_deck_id())))
+        self.app.push_screen(
+            BrowserScreen(deck_query(self.col, self.col.current_deck_id()))
+        )
 
     @on(Button.Pressed, "#rename")
     def action_rename(self) -> None:
@@ -268,7 +304,12 @@ class OverviewScreen(Screen):
                 return
             self.refresh_view()
 
-        self.app.push_screen(PromptDialog("Rename Deck", "New name (use :: for subdecks):", deck["name"]), done)
+        self.app.push_screen(
+            PromptDialog(
+                "Rename Deck", "New name (use :: for subdecks):", deck["name"]
+            ),
+            done
+        )
 
     @on(Button.Pressed, "#export")
     def action_export(self) -> None:
@@ -284,7 +325,9 @@ class OverviewScreen(Screen):
             msg = f"Delete filtered deck '{deck['name']}'? Its cards will return to their original decks."
         else:
             ids = ",".join(str(d) for d in self.col.child_ids(did, include_self=True))
-            n = self.col.db.execute(f"SELECT count() FROM cards WHERE did IN ({ids}) OR odid IN ({ids})").fetchone()[0]
+            n = self.col.db.execute(
+                f"SELECT count() FROM cards WHERE did IN ({ids}) OR odid IN ({ids})"
+            ).fetchone()[0]
             msg = f"Delete deck '{deck['name']}' including its subdecks and {n} card(s)? This cannot be undone."
 
         def done(ok: bool) -> None:
@@ -293,4 +336,6 @@ class OverviewScreen(Screen):
                 self.notify(f"Deleted {deck['name']}")
                 self.app.pop_screen()
 
-        self.app.push_screen(ConfirmDialog("Delete Deck", msg, yes="Delete", danger=True), done)
+        self.app.push_screen(
+            ConfirmDialog("Delete Deck", msg, yes="Delete", danger=True), done
+        )

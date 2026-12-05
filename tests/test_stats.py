@@ -15,7 +15,7 @@ def _revlog(col, days_ago, ease=3, rtype=1, last_ivl=5, taken=5000):
     rid = int((time.time() - days_ago * 86400) * 1000) - _seq[0]
     col.db.execute(
         "INSERT INTO revlog VALUES (?,?,?,?,?,?,?,?,?)",
-        (rid, col.find_cards("")[0], -1, ease, 3, last_ivl, 2500, taken, rtype),
+        (rid, col.find_cards("")[0], -1, ease, 3, last_ivl, 2500, taken, rtype)
     )
 
 

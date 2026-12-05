@@ -7,7 +7,7 @@ from ankitui.core.sched.states import (
     RelearnState,
     ReviewState,
     StateContext,
-    leech_threshold_met,
+    leech_threshold_met
 )
 from ankitui.core.sched.steps import DAY, LearningSteps, _maybe_round_in_days
 
@@ -52,7 +52,7 @@ def test_review_fuzz():
         (19.9, 3, 1000, 17, 20, 23),
         (100.0, 101, 1000, 101, 105, 108),
         (100.0, 1, 99, 92, 96, 99),
-        (100.0, 97, 103, 97, 100, 103),
+        (100.0, 97, 103, 97, 100, 103)
     ]
     for interval, lo, hi, lower, middle, upper in cases:
         assert with_review_fuzz(0.0, interval, lo, hi) == lower
@@ -92,7 +92,9 @@ def test_learning_graduates():
 
 def test_review_intervals():
     ctx = StateContext.defaults_for_testing()
-    s = ReviewState(scheduled_days=10, elapsed_days=10, ease_factor=2.5).next_states(ctx)
+    s = ReviewState(scheduled_days=10, elapsed_days=10, ease_factor=2.5).next_states(
+        ctx
+    )
     assert s.hard.scheduled_days == 12
     assert s.good.scheduled_days == 25
     assert s.easy.scheduled_days == 33
@@ -103,6 +105,8 @@ def test_review_intervals():
 
 def test_late_review_bonus():
     ctx = StateContext.defaults_for_testing()
-    s = ReviewState(scheduled_days=10, elapsed_days=14, ease_factor=2.5).next_states(ctx)
+    s = ReviewState(scheduled_days=10, elapsed_days=14, ease_factor=2.5).next_states(
+        ctx
+    )
     assert s.good.scheduled_days == 30  # (10 + 4/2) * 2.5
     assert s.easy.scheduled_days == 46  # (10 + 4) * 2.5 * 1.3 = 45.5

@@ -40,7 +40,7 @@ def export_apkg(
     out_path: str,
     did: int | None = None,
     include_scheduling: bool = True,
-    include_media: bool = True,
+    include_media: bool = True
 ) -> tuple[int, int]:
     """Export a deck (and its subdecks), or everything when did is None.
 
@@ -73,7 +73,9 @@ def export_apkg(
             if card.odue:
                 card.due = card.odue
             card.odue = 0
-            if card.queue == consts.QUEUE_PREVIEW or (card.queue == consts.QUEUE_REV and card.type != consts.CARD_TYPE_REV):
+            if card.queue == consts.QUEUE_PREVIEW or (
+                card.queue == consts.QUEUE_REV and card.type != consts.CARD_TYPE_REV
+            ):
                 from .sched.scheduler import _restore_queue_from_type
 
                 _restore_queue_from_type(card)
@@ -93,7 +95,9 @@ def export_apkg(
         positions = {nid: i + 1 for i, nid in enumerate(nids)}
         for card in cards:
             card.due = positions[card.nid]
-    db.executemany(f"INSERT INTO cards VALUES ({','.join('?' * 18)})", [c.as_row() for c in cards])
+    db.executemany(
+        f"INSERT INTO cards VALUES ({','.join('?' * 18)})", [c.as_row() for c in cards]
+    )
 
     notes = []
     media: set[str] = set()
@@ -101,10 +105,14 @@ def export_apkg(
     for chunk_start in range(0, len(nids), 500):
         chunk = nids[chunk_start : chunk_start + 500]
         cq = ",".join(str(n) for n in chunk)
-        for row in col.db.execute(f"SELECT {NOTE_COLUMNS} FROM notes WHERE id IN ({cq})"):
+        for row in col.db.execute(
+            f"SELECT {NOTE_COLUMNS} FROM notes WHERE id IN ({cq})"
+        ):
             row = list(row)
             if not include_scheduling:
-                tags = [t for t in row[5].split() if t.lower() not in ("leech", "marked")]
+                tags = [
+                    t for t in row[5].split() if t.lower() not in ("leech", "marked")
+                ]
                 row[5] = (" " + " ".join(tags) + " ") if tags else ""
             notes.append(row)
             mids.add(row[2])
@@ -119,7 +127,7 @@ def export_apkg(
             cq = ",".join(str(c) for c in cq_all[start : start + 500])
             db.executemany(
                 "INSERT INTO revlog VALUES (?,?,?,?,?,?,?,?,?)",
-                col.db.execute(f"SELECT * FROM revlog WHERE cid IN ({cq})").fetchall(),
+                col.db.execute(f"SELECT * FROM revlog WHERE cid IN ({cq})").fetchall()
             )
 
     # decks: exported decks plus their parents, so the hierarchy survives
@@ -153,7 +161,10 @@ def export_apkg(
     if include_media:
         for nt in models.values():
             for tmpl in nt["tmpls"]:
-                for m in re.finditer(r"[\"'](_[^\"']+)[\"']", tmpl["qfmt"] + tmpl["afmt"] + nt.get("css", "")):
+                for m in re.finditer(
+                    r"[\"'](_[^\"']+)[\"']",
+                    tmpl["qfmt"] + tmpl["afmt"] + nt.get("css", "")
+                ):
                     media.add(m.group(1))
     conf = dict(col.conf)
     conf["curDeck"] = did or 1
@@ -173,8 +184,8 @@ def export_apkg(
             json.dumps(models),
             json.dumps(decks),
             json.dumps(dconf),
-            json.dumps(tags),
-        ),
+            json.dumps(tags)
+        )
     )
     db.commit()
     db.close()
@@ -209,7 +220,7 @@ def export_notes_text(
     did: int | None = None,
     include_html: bool = False,
     include_tags: bool = True,
-    include_headers: bool = True,
+    include_headers: bool = True
 ) -> int:
     """Export notes as tab-separated text. Returns the number of notes written."""
     if did is None:
@@ -232,7 +243,10 @@ def export_notes_text(
         rows = []
         for nid in nids:
             note = col.get_note(nid)
-            fields = [fld if include_html else strip_html(fld.replace("<br>", "\n")) for fld in note.fields]
+            fields = [
+                fld if include_html else strip_html(fld.replace("<br>", "\n"))
+                for fld in note.fields
+            ]
             nfields_max = max(nfields_max, len(fields))
             rows.append((fields, note.tags))
         if include_headers and include_tags:

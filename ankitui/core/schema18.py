@@ -11,7 +11,13 @@ import json
 import sqlite3
 
 from . import consts
-from .collection import SCHEMA_SQL, default_conf, default_deck_conf, default_filtered_deck, default_normal_deck
+from .collection import (
+    SCHEMA_SQL,
+    default_conf,
+    default_deck_conf,
+    default_filtered_deck,
+    default_normal_deck
+)
 from .models import new_field, new_notetype, new_template
 from .protobuf import Message
 
@@ -21,7 +27,9 @@ def _unicase(a: str, b: str) -> int:
     return (a > b) - (a < b)
 
 
-def _deck_from_row(did: int, name: str, mtime: int, usn: int, common_blob: bytes, kind_blob: bytes) -> dict:
+def _deck_from_row(
+    did: int, name: str, mtime: int, usn: int, common_blob: bytes, kind_blob: bytes
+) -> dict:
     name = name.replace("\x1f", "::")
     common = Message(common_blob)
     kind = Message(kind_blob)
@@ -29,7 +37,9 @@ def _deck_from_row(did: int, name: str, mtime: int, usn: int, common_blob: bytes
     if filtered is not None:
         deck = default_filtered_deck(did, name)
         deck["resched"] = filtered.bool(1)
-        deck["terms"] = [[t.str(1), t.int(2), t.int(3)] for t in filtered.msgs(2)] or [["", 100, 0]]
+        deck["terms"] = [[t.str(1), t.int(2), t.int(3)] for t in filtered.msgs(2)] or [
+            ["", 100, 0]
+        ]
         delays = filtered.floats(3)
         deck["delays"] = delays or None
         deck["previewDelay"] = filtered.int(4)
@@ -62,7 +72,9 @@ def _deck_from_row(did: int, name: str, mtime: int, usn: int, common_blob: bytes
     return deck
 
 
-def _deck_config_from_row(cid: int, name: str, mtime: int, usn: int, blob: bytes) -> dict:
+def _deck_config_from_row(
+    cid: int, name: str, mtime: int, usn: int, blob: bytes
+) -> dict:
     c = Message(blob)
     conf = default_deck_conf(cid, name)
     conf["mod"] = mtime
@@ -100,7 +112,9 @@ def _deck_config_from_row(cid: int, name: str, mtime: int, usn: int, blob: bytes
 
 def _notetypes(db: sqlite3.Connection) -> dict[str, dict]:
     models: dict[str, dict] = {}
-    for ntid, name, mtime, usn, blob in db.execute("SELECT id, name, mtime_secs, usn, config FROM notetypes"):
+    for ntid, name, mtime, usn, blob in db.execute(
+        "SELECT id, name, mtime_secs, usn, config FROM notetypes"
+    ):
         cfg = Message(blob)
         nt = new_notetype(name, cfg.int(1))
         nt["id"] = ntid
@@ -111,8 +125,17 @@ def _notetypes(db: sqlite3.Connection) -> dict[str, dict]:
         nt["latexPre"] = cfg.str(5) or nt["latexPre"]
         nt["latexPost"] = cfg.str(6) or nt["latexPost"]
         nt["latexsvg"] = cfg.bool(7)
-        nt["req"] = [[r.int(1), ["none", "any", "all"][min(r.int(2), 2)], [int(x) for x in _packed_ints(r, 3)]] for r in cfg.msgs(8)]
-        for ord_, fname, fblob in db.execute("SELECT ord, name, config FROM fields WHERE ntid=? ORDER BY ord", (ntid,)):
+        nt["req"] = [
+            [
+                r.int(1),
+                ["none", "any", "all"][min(r.int(2), 2)],
+                [int(x) for x in _packed_ints(r, 3)]
+            ]
+            for r in cfg.msgs(8)
+        ]
+        for ord_, fname, fblob in db.execute(
+            "SELECT ord, name, config FROM fields WHERE ntid=? ORDER BY ord", (ntid,)
+        ):
             fc = Message(fblob)
             fld = new_field(fname, ord_)
             fld["sticky"] = fc.bool(1)
@@ -162,7 +185,9 @@ def convert_to_schema11(src_path: str, dst_path: str) -> None:
     ver = src.execute("SELECT ver FROM col").fetchone()[0]
     dst = sqlite3.connect(dst_path)
     dst.executescript(SCHEMA_SQL)
-    crt, mod, scm, usn, ls = src.execute("SELECT crt, mod, scm, usn, ls FROM col").fetchone()
+    crt, mod, scm, usn, ls = src.execute(
+        "SELECT crt, mod, scm, usn, ls FROM col"
+    ).fetchone()
     if ver < 15:
         row = src.execute("SELECT conf, models, decks, dconf, tags FROM col").fetchone()
         conf, models, decks, dconf, tags = row
@@ -175,11 +200,15 @@ def convert_to_schema11(src_path: str, dst_path: str) -> None:
             except ValueError:
                 pass
         decks_dict = {}
-        for row in src.execute("SELECT id, name, mtime_secs, usn, common, kind FROM decks"):
+        for row in src.execute(
+            "SELECT id, name, mtime_secs, usn, common, kind FROM decks"
+        ):
             deck = _deck_from_row(*row)
             decks_dict[str(deck["id"])] = deck
         dconf_dict = {}
-        for row in src.execute("SELECT id, name, mtime_secs, usn, config FROM deck_config"):
+        for row in src.execute(
+            "SELECT id, name, mtime_secs, usn, config FROM deck_config"
+        ):
             c = _deck_config_from_row(*row)
             dconf_dict[str(c["id"])] = c
         if "1" not in dconf_dict:
@@ -190,15 +219,29 @@ def convert_to_schema11(src_path: str, dst_path: str) -> None:
             json.dumps(_notetypes(src)),
             json.dumps(decks_dict),
             json.dumps(dconf_dict),
-            json.dumps(tags_dict),
+            json.dumps(tags_dict)
         )
     dst.execute(
         "INSERT INTO col VALUES (1,?,?,?,?,0,?,?,?,?,?,?,?)",
-        (crt, mod, scm, consts.SCHEMA_VERSION, usn, ls, conf, models, decks, dconf, tags),
+        (
+            crt,
+            mod,
+            scm,
+            consts.SCHEMA_VERSION,
+            usn,
+            ls,
+            conf,
+            models,
+            decks,
+            dconf,
+            tags
+        )
     )
     for table, ncols in (("notes", 11), ("cards", 18), ("revlog", 9)):
         rows = src.execute(f"SELECT * FROM {table}").fetchall()
-        dst.executemany(f"INSERT OR IGNORE INTO {table} VALUES ({','.join('?' * ncols)})", rows)
+        dst.executemany(
+            f"INSERT OR IGNORE INTO {table} VALUES ({','.join('?' * ncols)})", rows
+        )
     dst.commit()
     dst.close()
     src.close()

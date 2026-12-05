@@ -34,10 +34,12 @@ class AnkiTUI(App):
     TITLE = "AnkiTUI"
     BINDINGS = [
         Binding("ctrl+q", "quit", "Quit", priority=True, show=False),
-        Binding("f1,question_mark", "help", "Help", show=False),
+        Binding("f1,question_mark", "help", "Help", show=False)
     ]
 
-    def __init__(self, collection_path: str | None = None, use_icons: bool | None = None):
+    def __init__(
+        self, collection_path: str | None = None, use_icons: bool | None = None
+    ):
         super().__init__()
         self.collection_path = collection_path or default_collection_path()
         self.col: Collection | None = None
@@ -58,7 +60,9 @@ class AnkiTUI(App):
         from .sync import start_sync, sync_auth
 
         if self.settings.get("sync_on_start") and sync_auth(self) is not None:
-            self.call_after_refresh(lambda: start_sync(self, lambda _ok: self._refresh_deck_list()))
+            self.call_after_refresh(
+                lambda: start_sync(self, lambda _ok: self._refresh_deck_list())
+            )
 
     def _refresh_deck_list(self) -> None:
         hook = getattr(self.screen, "refresh_decks", None)
@@ -66,7 +70,10 @@ class AnkiTUI(App):
             hook()
 
     def watch_theme(self, theme: str) -> None:
-        if getattr(self, "settings", None) is not None and self.settings.get("theme") != theme:
+        if (
+            getattr(self, "settings", None) is not None
+            and self.settings.get("theme") != theme
+        ):
             self.settings["theme"] = theme
             save_settings(self.settings)
 
@@ -153,16 +160,36 @@ class AnkiTUI(App):
         if self.col is None:
             return
         yield SystemCommand("Add note", "Add a new note", self.action_add_note)
-        yield SystemCommand("Browse cards", "Search and edit cards", self.action_open_browser)
-        yield SystemCommand("Statistics", "Show study statistics", self.action_open_stats)
-        yield SystemCommand("Settings", "Account, sync, appearance and study options", self.action_open_settings)
-        yield SystemCommand("Note types", "Manage note types, fields and templates", self.action_open_notetypes)
-        yield SystemCommand("Sync with AnkiWeb", "Synchronise the collection and media", self.action_sync)
+        yield SystemCommand(
+            "Browse cards", "Search and edit cards", self.action_open_browser
+        )
+        yield SystemCommand(
+            "Statistics", "Show study statistics", self.action_open_stats
+        )
+        yield SystemCommand(
+            "Settings",
+            "Account, sync, appearance and study options",
+            self.action_open_settings
+        )
+        yield SystemCommand(
+            "Note types",
+            "Manage note types, fields and templates",
+            self.action_open_notetypes
+        )
+        yield SystemCommand(
+            "Sync with AnkiWeb",
+            "Synchronise the collection and media",
+            self.action_sync
+        )
         if (self.settings.get("sync") or {}).get("hkey"):
-            yield SystemCommand("Log out of AnkiWeb", "Forget the stored sync key", self.action_logout)
+            yield SystemCommand(
+                "Log out of AnkiWeb", "Forget the stored sync key", self.action_logout
+            )
         yield SystemCommand(
             "Toggle Nerd Font icons",
             "Switch between Nerd Font icons and plain Unicode symbols",
-            self.action_toggle_icons,
+            self.action_toggle_icons
         )
-        yield SystemCommand("Keyboard shortcuts", "Show all key bindings", self.action_help)
+        yield SystemCommand(
+            "Keyboard shortcuts", "Show all key bindings", self.action_help
+        )

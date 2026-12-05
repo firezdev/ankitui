@@ -15,17 +15,30 @@ def main(argv: list[str] | None = None) -> None:
 
         server_main(argv[1:])
         return
-    parser = argparse.ArgumentParser(prog="ankitui", description="A terminal client for Anki collections.",
-        epilog="Run `ankitui server --help` to host your own sync server.",
+    parser = argparse.ArgumentParser(
+        prog="ankitui",
+        description="A terminal client for Anki collections.",
+        epilog="Run `ankitui server --help` to host your own sync server."
     )
     parser.add_argument(
         "-c",
         "--collection",
-        help="path to the collection file (default: $ANKITUI_COLLECTION or ~/.local/share/ankitui/collection.anki2)",
+        help="path to the collection file (default: $ANKITUI_COLLECTION or ~/.local/share/ankitui/collection.anki2)"
     )
     icons = parser.add_mutually_exclusive_group()
-    icons.add_argument("--icons", dest="icons", action="store_true", default=None, help="use Nerd Font icons")
-    icons.add_argument("--no-icons", dest="icons", action="store_false", help="use plain Unicode symbols instead of Nerd Font icons")
+    icons.add_argument(
+        "--icons",
+        dest="icons",
+        action="store_true",
+        default=None,
+        help="use Nerd Font icons"
+    )
+    icons.add_argument(
+        "--no-icons",
+        dest="icons",
+        action="store_false",
+        help="use plain Unicode symbols instead of Nerd Font icons"
+    )
     parser.add_argument("--version", action="version", version=f"ankitui {__version__}")
     args = parser.parse_args(argv)
 

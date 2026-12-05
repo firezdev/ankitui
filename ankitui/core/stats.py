@@ -16,7 +16,12 @@ MATURE_IVL = 21
 DAY_MS = 86_400_000
 
 # revlog types that count as answers for stats (manual/rescheduled entries are excluded)
-ANSWER_TYPES = (consts.REVLOG_LRN, consts.REVLOG_REV, consts.REVLOG_RELRN, consts.REVLOG_FILTERED)
+ANSWER_TYPES = (
+    consts.REVLOG_LRN,
+    consts.REVLOG_REV,
+    consts.REVLOG_RELRN,
+    consts.REVLOG_FILTERED
+)
 
 
 @dataclass
@@ -75,7 +80,7 @@ REVIEW_KINDS = ("learn", "relearn", "young", "mature", "filtered")
 @dataclass
 class ReviewHistory:
     counts: list[dict[str, int]]  # oldest first, one entry per day
-    times: list[dict[str, int]]   # milliseconds, same layout
+    times: list[dict[str, int]]  # milliseconds, same layout
 
     def total(self, kind: str | None = None) -> int:
         return sum(sum(d.values()) if kind is None else d[kind] for d in self.counts)
@@ -99,7 +104,15 @@ class CardCounts:
 
     @property
     def total(self) -> int:
-        return self.new + self.learning + self.relearning + self.young + self.mature + self.suspended + self.buried
+        return (
+            self.new
+            + self.learning
+            + self.relearning
+            + self.young
+            + self.mature
+            + self.suspended
+            + self.buried
+        )
 
 
 @dataclass
@@ -144,7 +157,9 @@ class RetentionRow:
 
     @property
     def total(self) -> float | None:
-        return self._pct(self.young_pass + self.mature_pass, self.young_fail + self.mature_fail)
+        return self._pct(
+            self.young_pass + self.mature_pass, self.young_fail + self.mature_fail
+        )
 
     @property
     def count(self) -> int:
@@ -166,7 +181,9 @@ class Stats:
         else:
             ids = ",".join(str(d) for d in col.child_ids(did, include_self=True))
             self.card_filter = f"(did IN ({ids}) OR odid IN ({ids}))"
-            self.revlog_filter = f"cid IN (SELECT id FROM cards WHERE {self.card_filter})"
+            self.revlog_filter = (
+                f"cid IN (SELECT id FROM cards WHERE {self.card_filter})"
+            )
 
     def _q(self, sql: str, args: tuple = ()):
         return self.col.db.execute(sql, args)
@@ -180,7 +197,7 @@ class Stats:
         return self._q(
             f"SELECT {columns} FROM revlog WHERE id >= ? AND ease > 0 AND type IN ({types}) "
             f"AND {self.revlog_filter} ORDER BY id",
-            (cutoff,),
+            (cutoff,)
         ).fetchall()
 
     @staticmethod
@@ -197,7 +214,9 @@ class Stats:
 
     def today_stats(self) -> TodayStats:
         s = TodayStats()
-        for ease, rtype, last_ivl, taken in self._revlog(1, "ease, type, lastIvl, time"):
+        for ease, rtype, last_ivl, taken in self._revlog(
+            1, "ease, type, lastIvl, time"
+        ):
             s.cards += 1
             s.time_ms += taken
             if ease == 1:
@@ -232,7 +251,7 @@ class Stats:
         learning = self._q(
             f"SELECT count() FROM cards WHERE queue IN ({consts.QUEUE_LRN},{consts.QUEUE_PREVIEW}) "
             f"AND due < ? AND {self.card_filter}",
-            (self.timing.next_day_at,),
+            (self.timing.next_day_at,)
         ).fetchone()[0]
         buckets[0] += learning
         return FutureDue(buckets, overdue, learning)
@@ -261,13 +280,15 @@ class Stats:
             period_days=days,
             current_streak=current,
             longest_streak=longest,
-            total=sum(in_period.values()),
+            total=sum(in_period.values())
         )
 
     def review_history(self, days: int) -> ReviewHistory:
         counts = [{k: 0 for k in REVIEW_KINDS} for _ in range(days)]
         times = [{k: 0 for k in REVIEW_KINDS} for _ in range(days)]
-        for rid, rtype, last_ivl, taken in self._revlog(days, "id, type, lastIvl, time"):
+        for rid, rtype, last_ivl, taken in self._revlog(
+            days, "id, type, lastIvl, time"
+        ):
             idx = days - 1 + self._day_offset(rid)
             if 0 <= idx < days:
                 kind = self._kind(rtype, last_ivl)
@@ -280,7 +301,7 @@ class Stats:
         for ctype, queue, ivl, n in self._q(
             f"SELECT type, queue, ivl >= {MATURE_IVL}, count() FROM cards WHERE {self.card_filter} "
             "GROUP BY type, queue, ivl >= ?",
-            (MATURE_IVL,),
+            (MATURE_IVL,)
         ):
             if queue == consts.QUEUE_SUSPENDED:
                 c.suspended += n
@@ -306,8 +327,20 @@ class Stats:
                 f"AND {self.card_filter} ORDER BY ivl"
             )
         ]
-        edges = [(1, "1d"), (2, "2d"), (4, "3-4d"), (7, "5-7d"), (14, "1-2w"), (30, "2-4w"),
-                 (60, "1-2mo"), (120, "2-4mo"), (180, "4-6mo"), (365, "6-12mo"), (730, "1-2y"), (10**9, "2y+")]
+        edges = [
+            (1, "1d"),
+            (2, "2d"),
+            (4, "3-4d"),
+            (7, "5-7d"),
+            (14, "1-2w"),
+            (30, "2-4w"),
+            (60, "1-2mo"),
+            (120, "2-4mo"),
+            (180, "4-6mo"),
+            (365, "6-12mo"),
+            (730, "1-2y"),
+            (10**9, "2y+")
+        ]
         return _histogram(ivls, edges)
 
     def eases(self) -> Histogram:
@@ -318,8 +351,16 @@ class Stats:
                 f"AND factor > 0 AND {self.card_filter} ORDER BY factor"
             )
         ]
-        edges = [(149, "130-149%"), (179, "150-179%"), (209, "180-209%"), (239, "210-239%"),
-                 (259, "240-259%"), (279, "260-279%"), (309, "280-309%"), (10**9, "310%+")]
+        edges = [
+            (149, "130-149%"),
+            (179, "150-179%"),
+            (209, "180-209%"),
+            (239, "210-239%"),
+            (259, "240-259%"),
+            (279, "260-279%"),
+            (309, "280-309%"),
+            (10**9, "310%+")
+        ]
         return _histogram(eases, edges, unit="%")
 
     def hourly(self, days: int | None) -> list[tuple[int, int]]:
@@ -344,15 +385,23 @@ class Stats:
     def added(self, days: int) -> list[int]:
         out = [0] * days
         cutoff = self.day_start_ms - (days - 1) * DAY_MS
-        for (cid,) in self._q(f"SELECT id FROM cards WHERE id >= ? AND {self.card_filter}", (cutoff,)):
+        for (cid,) in self._q(
+            f"SELECT id FROM cards WHERE id >= ? AND {self.card_filter}", (cutoff,)
+        ):
             idx = days - 1 + (cid - self.day_start_ms) // DAY_MS
             if 0 <= idx < days:
                 out[idx] += 1
         return out
 
     def true_retention(self) -> list[RetentionRow]:
-        periods = [("Today", 0, 1), ("Yesterday", -1, 1), ("Last week", 0, 7), ("Last month", 0, 30),
-                   ("Last year", 0, 365), ("All time", 0, None)]
+        periods = [
+            ("Today", 0, 1),
+            ("Yesterday", -1, 1),
+            ("Last week", 0, 7),
+            ("Last month", 0, 30),
+            ("Last year", 0, 365),
+            ("All time", 0, None)
+        ]
         rows = []
         entries = [
             (self._day_offset(rid), ease, last_ivl)
@@ -380,11 +429,15 @@ class Stats:
         return rows
 
     def first_review_day(self) -> int | None:
-        row = self._q(f"SELECT min(id) FROM revlog WHERE {self.revlog_filter}").fetchone()
+        row = self._q(
+            f"SELECT min(id) FROM revlog WHERE {self.revlog_filter}"
+        ).fetchone()
         return self._day_offset(row[0]) if row and row[0] else None
 
 
-def _histogram(values: list[int], edges: list[tuple[int, str]], unit: str = "d") -> Histogram:
+def _histogram(
+    values: list[int], edges: list[tuple[int, str]], unit: str = "d"
+) -> Histogram:
     buckets = [[label, 0] for _, label in edges]
     for v in values:
         for i, (upper, _) in enumerate(edges):

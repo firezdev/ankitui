@@ -18,15 +18,37 @@ from ..core import consts
 from ..core.sched.queue import KIND_DAY_LEARN, KIND_LEARN, KIND_NEW, KIND_REVIEW
 from ..core.sched.scheduler import QueuedCard, time_span
 from ..core.sched.states import is_leeched
-from ..core.template import CLOZE_RE, TYPE_ANSWER_MARKER, cloze_answer_text, compare_typed_answer
+from ..core.template import (
+    CLOZE_RE,
+    TYPE_ANSWER_MARKER,
+    cloze_answer_text,
+    compare_typed_answer
+)
 from ..core.utils import strip_html
 from .deck_picker import LEARN_COLOR, NEW_COLOR, REVIEW_COLOR
 from .dialogs import ChoiceDialog, ConfirmDialog, MessageDialog
 from .icons import icon
 from .card_view import CardView
 
-FLAG_NAMES = {0: "No flag", 1: "Red", 2: "Orange", 3: "Green", 4: "Blue", 5: "Pink", 6: "Turquoise", 7: "Purple"}
-FLAG_COLORS = {1: "#ef4444", 2: "#f97316", 3: "#22c55e", 4: "#3b82f6", 5: "#ec4899", 6: "#14b8a6", 7: "#a855f7"}
+FLAG_NAMES = {
+    0: "No flag",
+    1: "Red",
+    2: "Orange",
+    3: "Green",
+    4: "Blue",
+    5: "Pink",
+    6: "Turquoise",
+    7: "Purple"
+}
+FLAG_COLORS = {
+    1: "#ef4444",
+    2: "#f97316",
+    3: "#22c55e",
+    4: "#3b82f6",
+    5: "#ec4899",
+    6: "#14b8a6",
+    7: "#a855f7"
+}
 
 
 class ReviewerScreen(Screen):
@@ -47,7 +69,7 @@ class ReviewerScreen(Screen):
         Binding("exclamation_mark", "suspend_note", "Suspend note", show=False),
         Binding("i", "card_info", "Info"),
         Binding("o", "options", "Options", show=False),
-        Binding("ctrl+delete,ctrl+d", "delete_note", "Delete", show=False),
+        Binding("ctrl+delete,ctrl+d", "delete_note", "Delete", show=False)
     ]
 
     def __init__(self) -> None:
@@ -67,7 +89,9 @@ class ReviewerScreen(Screen):
         with Horizontal(id="review-top"):
             yield Static("", id="review-counts")
             yield Static("", id="review-timer")
-        yield ProgressBar(total=1, show_eta=False, show_percentage=False, id="review-progress")
+        yield ProgressBar(
+            total=1, show_eta=False, show_percentage=False, id="review-progress"
+        )
         with VerticalScroll(id="card-scroll"):
             yield CardView(id="card-content")
             yield Input(placeholder="Type the answer and press Enter", id="type-answer")
@@ -107,7 +131,7 @@ class ReviewerScreen(Screen):
         for value, color, kinds, ico in (
             (counts.new, NEW_COLOR, (KIND_NEW,), "new"),
             (counts.learning, LEARN_COLOR, (KIND_LEARN, KIND_DAY_LEARN), "learn"),
-            (counts.review, REVIEW_COLOR, (KIND_REVIEW,), "review"),
+            (counts.review, REVIEW_COLOR, (KIND_REVIEW,), "review")
         ):
             active = kind in kinds
             style = f"bold {color}" + (" underline" if active else "")
@@ -119,7 +143,10 @@ class ReviewerScreen(Screen):
             deck = self.col.get_deck(card.odid or card.did)
             text.append(f"{icon('deck')}{deck['name'] if deck else ''}", style="dim")
             if card.user_flag:
-                text.append(f"   {icon('flag')}{FLAG_NAMES[card.user_flag]}", style=FLAG_COLORS[card.user_flag])
+                text.append(
+                    f"   {icon('flag')}{FLAG_NAMES[card.user_flag]}",
+                    style=FLAG_COLORS[card.user_flag]
+                )
             note = self.col.get_note(card.nid)
             if note and note.has_tag("marked"):
                 text.append(f"   {icon('star')}marked", style="yellow")
@@ -128,7 +155,9 @@ class ReviewerScreen(Screen):
         self.query_one("#review-counts", Static).update(text)
         remaining = counts.new + counts.learning + counts.review
         bar = self.query_one("#review-progress", ProgressBar)
-        bar.update(total=max(self.session_done + remaining, 1), progress=self.session_done)
+        bar.update(
+            total=max(self.session_done + remaining, 1), progress=self.session_done
+        )
 
     def update_timer(self) -> None:
         secs = int(time.time() - self.shown_at)
@@ -163,10 +192,16 @@ class ReviewerScreen(Screen):
             type_input.focus()
             note = self.col.get_note(card.nid)
             value = self.col.note_fields_map(note).get(rendered.type_field, "")
-            self.type_correct = cloze_answer_text(value, card.ord) if rendered.type_cloze else strip_html(value)
+            self.type_correct = (
+                cloze_answer_text(value, card.ord)
+                if rendered.type_cloze
+                else strip_html(value)
+            )
         elif rendered.type_field and answer:
             type_input.remove_class("visible")
-            content = content.replace(TYPE_ANSWER_MARKER, self._typed_answer_html(), 1).replace(TYPE_ANSWER_MARKER, "")
+            content = content.replace(
+                TYPE_ANSWER_MARKER, self._typed_answer_html(), 1
+            ).replace(TYPE_ANSWER_MARKER, "")
         else:
             type_input.remove_class("visible")
             self.type_correct = None
@@ -187,7 +222,10 @@ class ReviewerScreen(Screen):
             color = {"good": "green", "bad": "red", "missing": "grey"}[kind]
             parts.append(f'<span style="color: {color}">{html.escape(seg)}</span>')
         return (
-            "<br>You typed: " + "".join(parts) + "<br>" + f'Correct: <span style="font-weight: bold">{html.escape(correct)}</span><br>'
+            "<br>You typed: "
+            + "".join(parts)
+            + "<br>"
+            + f'Correct: <span style="font-weight: bold">{html.escape(correct)}</span><br>'
         )
 
     def show_question(self) -> None:
@@ -215,7 +253,9 @@ class ReviewerScreen(Screen):
         self.render_card_content(answer=True)
         labels = self.col.sched.describe_next_states(self.current.states)
         self.query_one("#btn-show", Button).display = False
-        for i, (name, ident) in enumerate((("Again", "again"), ("Hard", "hard"), ("Good", "good"), ("Easy", "easy"))):
+        for i, (name, ident) in enumerate(
+            (("Again", "again"), ("Hard", "hard"), ("Good", "good"), ("Easy", "easy"))
+        ):
             button = self.query_one(f"#btn-{ident}", Button)
             label = Text(icon(ident) + name, style="bold")
             label.append(f"  {labels[i]}", style="not bold")
@@ -234,7 +274,11 @@ class ReviewerScreen(Screen):
         self.session_done += 1
         if is_leeched(nxt):
             card = self.col.get_card(qc.card.id)
-            msg = "Card was a leech and has been suspended." if card.queue == consts.QUEUE_SUSPENDED else "Card was a leech."
+            msg = (
+                "Card was a leech and has been suspended."
+                if card.queue == consts.QUEUE_SUSPENDED
+                else "Card was a leech."
+            )
             self.notify(msg, severity="warning")
         self.next_card()
 
@@ -250,7 +294,9 @@ class ReviewerScreen(Screen):
         if ident == "btn-show":
             self.show_answer()
         elif ident.startswith("btn-"):
-            ease = {"btn-again": 1, "btn-hard": 2, "btn-good": 3, "btn-easy": 4}.get(ident)
+            ease = {"btn-again": 1, "btn-hard": 2, "btn-good": 3, "btn-easy": 4}.get(
+                ident
+            )
             if ease:
                 self.answer(ease)
 
@@ -270,8 +316,19 @@ class ReviewerScreen(Screen):
     def check_action(self, action: str, parameters) -> bool | None:
         # let digits and symbols reach the type-in-answer box
         if isinstance(self.focused, Input) and action in (
-            "answer", "mark", "bury_card", "bury_note", "suspend_card", "suspend_note", "flag",
-            "edit", "undo", "card_info", "options", "delete_note", "primary",
+            "answer",
+            "mark",
+            "bury_card",
+            "bury_note",
+            "suspend_card",
+            "suspend_note",
+            "flag",
+            "edit",
+            "undo",
+            "card_info",
+            "options",
+            "delete_note",
+            "primary"
         ):
             return False
         return True
@@ -300,7 +357,9 @@ class ReviewerScreen(Screen):
                 return
             if result in ("deleted", "reset"):
                 self.col.sched.clear_queues()
-                self.notify("Note deleted" if result == "deleted" else "Card reset to new")
+                self.notify(
+                    "Note deleted" if result == "deleted" else "Card reset to new"
+                )
                 self.next_card()
                 return
             if editor.options_changed:
@@ -365,7 +424,13 @@ class ReviewerScreen(Screen):
                 self._after_removal("Note deleted")
 
         self.app.push_screen(
-            ConfirmDialog("Delete Note", "Delete this note and all its cards?", yes="Delete", danger=True), done
+            ConfirmDialog(
+                "Delete Note",
+                "Delete this note and all its cards?",
+                yes="Delete",
+                danger=True
+            ),
+            done
         )
 
     def action_flag(self) -> None:
@@ -388,7 +453,11 @@ class ReviewerScreen(Screen):
 
     def action_card_info(self) -> None:
         if self.current:
-            self.app.push_screen(MessageDialog("Card Info", card_info_text(self.col, self.current.card.id)))
+            self.app.push_screen(
+                MessageDialog(
+                    "Card Info", card_info_text(self.col, self.current.card.id)
+                )
+            )
 
     def action_options(self) -> None:
         if self.current is None:
@@ -421,7 +490,8 @@ def card_info_text(col, cid: int) -> str:
     deck = col.get_deck(card.did)
     home = col.get_deck(card.odid) if card.odid else None
     rows = col.db.execute(
-        "SELECT id, ease, ivl, lastIvl, factor, time, type FROM revlog WHERE cid = ? ORDER BY id", (cid,)
+        "SELECT id, ease, ivl, lastIvl, factor, time, type FROM revlog WHERE cid = ? ORDER BY id",
+        (cid,)
     ).fetchall()
     today = col.today
     type_names = {0: "New", 1: "Learning", 2: "Review", 3: "Relearning"}
@@ -432,7 +502,7 @@ def card_info_text(col, cid: int) -> str:
     lines = [
         f"Added: {fmt_ts(card.nid)}",
         f"First review: {fmt_ts(rows[0][0]) if rows else '-'}",
-        f"Latest review: {fmt_ts(rows[-1][0]) if rows else '-'}",
+        f"Latest review: {fmt_ts(rows[-1][0]) if rows else '-'}"
     ]
     if card.queue in (consts.QUEUE_REV, consts.QUEUE_DAY_LRN):
         lines.append(f"Due: in {card.due - today} day(s)")
@@ -445,21 +515,34 @@ def card_info_text(col, cid: int) -> str:
         lines.append(f"Ease: {card.factor / 10:.0f}%")
     lines += [
         f"Reviews: {card.reps}",
-        f"Lapses: {card.lapses}",
+        f"Lapses: {card.lapses}"
     ]
     if rows:
         total = sum(r[5] for r in rows)
-        lines.append(f"Average time: {total / len(rows) / 1000:.1f}s   Total time: {total / 1000:.0f}s")
-    tmpl = "Cloze " + str(card.ord + 1) if nt.get("type") == consts.MODEL_CLOZE else nt["tmpls"][card.ord]["name"]
+        lines.append(
+            f"Average time: {total / len(rows) / 1000:.1f}s   Total time: {total / 1000:.0f}s"
+        )
+    tmpl = (
+        "Cloze " + str(card.ord + 1)
+        if nt.get("type") == consts.MODEL_CLOZE
+        else nt["tmpls"][card.ord]["name"]
+    )
     lines += [
         f"Card type: {type_names.get(card.type, card.type)} ({tmpl})",
         f"Note type: {nt['name']}",
         f"Deck: {deck['name']}" + (f" (home: {home['name']})" if home else ""),
-        f"Card ID: {card.id}   Note ID: {note.id}",
+        f"Card ID: {card.id}   Note ID: {note.id}"
     ]
     if rows:
         lines += ["", "Date              Type        Rating  Interval  Ease   Time"]
-        kinds = {0: "Learn", 1: "Review", 2: "Relearn", 3: "Filtered", 4: "Manual", 5: "Resched"}
+        kinds = {
+            0: "Learn",
+            1: "Review",
+            2: "Relearn",
+            3: "Filtered",
+            4: "Manual",
+            5: "Resched"
+        }
         ratings = {0: "-", 1: "Again", 2: "Hard", 3: "Good", 4: "Easy"}
         for rid, ease, ivl, _last, factor, taken, kind in reversed(rows):
             ivl_txt = time_span(ivl * 86400) if ivl > 0 else time_span(-ivl)

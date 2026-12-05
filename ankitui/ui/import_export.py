@@ -13,7 +13,13 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, Checkbox, Input, Label, Select, Static
 
 from ..core.exporting import export_apkg, export_colpkg, export_notes_text
-from ..core.importing import ImportError_, TextImportOptions, import_apkg, import_colpkg, import_text
+from ..core.importing import (
+    ImportError_,
+    TextImportOptions,
+    import_apkg,
+    import_colpkg,
+    import_text
+)
 from .dialogs import ConfirmDialog, FilePickerDialog, MessageDialog
 
 IMPORT_EXTENSIONS = (".apkg", ".colpkg", ".txt", ".csv", ".tsv")
@@ -31,10 +37,15 @@ def start_import(app, on_done) -> None:
         elif ext in (".txt", ".csv", ".tsv"):
             app.push_screen(TextImportScreen(path), lambda _: on_done())
         else:
-            app.notify("Supported files: .apkg, .colpkg, .txt, .csv, .tsv", severity="error")
+            app.notify(
+                "Supported files: .apkg, .colpkg, .txt, .csv, .tsv", severity="error"
+            )
 
     app.push_screen(
-        FilePickerDialog("Import", start=os.path.expanduser("~"), extensions=IMPORT_EXTENSIONS), picked
+        FilePickerDialog(
+            "Import", start=os.path.expanduser("~"), extensions=IMPORT_EXTENSIONS
+        ),
+        picked
     )
 
 
@@ -59,7 +70,9 @@ def _import_collection_package(app, path: str, on_done) -> None:
             import_colpkg(path, col_path)
         except Exception as err:
             app.open_collection()
-            app.push_screen(MessageDialog("Import failed", f"{type(err).__name__}: {err}"))
+            app.push_screen(
+                MessageDialog("Import failed", f"{type(err).__name__}: {err}")
+            )
             return
         app.open_collection()
         on_done()
@@ -68,7 +81,7 @@ def _import_collection_package(app, path: str, on_done) -> None:
                 "Import complete",
                 f"Collection replaced with {os.path.basename(path)}.\n"
                 f"{app.col.card_count()} cards, {app.col.note_count()} notes.\n"
-                f"The previous collection was saved as {col_path}.bak",
+                f"The previous collection was saved as {col_path}.bak"
             )
         )
 
@@ -78,9 +91,9 @@ def _import_collection_package(app, path: str, on_done) -> None:
             "Importing a collection package (.colpkg) REPLACES your whole collection with the "
             "package contents. A backup of the current collection will be kept. Continue?",
             yes="Replace",
-            danger=True,
+            danger=True
         ),
-        confirmed,
+        confirmed
     )
 
 
@@ -97,42 +110,66 @@ class TextImportScreen(ModalScreen[None]):
 
     def compose(self) -> ComposeResult:
         with Vertical(classes="dialog dialog-wide"):
-            yield Label(f"Import text: {os.path.basename(self.path)}", classes="dialog-title")
+            yield Label(
+                f"Import text: {os.path.basename(self.path)}", classes="dialog-title"
+            )
             with Horizontal(classes="form-row"):
                 yield Label("Note type")
                 yield Select(
                     [(nt["name"], int(nt["id"])) for nt in self.col.all_notetypes()],
                     allow_blank=False,
                     value=int(self.col.current_notetype()["id"]),
-                    id="ti-notetype",
+                    id="ti-notetype"
                 )
             with Horizontal(classes="form-row"):
                 yield Label("Deck")
-                decks = [(d["name"], int(d["id"])) for d in self.col.all_decks() if not d["dyn"]]
+                decks = [
+                    (d["name"], int(d["id"]))
+                    for d in self.col.all_decks()
+                    if not d["dyn"]
+                ]
                 cur = self.col.current_deck_id()
-                yield Select(decks, allow_blank=False, value=cur if any(v == cur for _, v in decks) else decks[0][1], id="ti-deck")
+                yield Select(
+                    decks,
+                    allow_blank=False,
+                    value=cur if any(v == cur for _, v in decks) else decks[0][1],
+                    id="ti-deck"
+                )
             with Horizontal(classes="form-row"):
                 yield Label("Field separator")
                 yield Select(
-                    [("Auto-detect", "auto"), ("Tab", "\t"), ("Comma", ","), ("Semicolon", ";"), ("Pipe", "|")],
+                    [
+                        ("Auto-detect", "auto"),
+                        ("Tab", "\t"),
+                        ("Comma", ","),
+                        ("Semicolon", ";"),
+                        ("Pipe", "|")
+                    ],
                     allow_blank=False,
                     value="auto",
-                    id="ti-delim",
+                    id="ti-delim"
                 )
             with Horizontal(classes="form-row"):
                 yield Label("Duplicates")
                 yield Select(
-                    [("Skip", "skip"), ("Update existing", "update"), ("Import anyway", "keep")],
+                    [
+                        ("Skip", "skip"),
+                        ("Update existing", "update"),
+                        ("Import anyway", "keep")
+                    ],
                     allow_blank=False,
                     value="skip",
-                    id="ti-dupes",
+                    id="ti-dupes"
                 )
             with Horizontal(classes="form-row"):
                 yield Label("Extra tags")
                 yield Input("", id="ti-tags", placeholder="space separated")
             yield Checkbox("Allow HTML in fields", True, id="ti-html")
-            yield Static("Columns map to fields in order. Lines like '#separator:tab', '#html:true', "
-                         "'#tags column:3', '#deck:Name' and '#notetype:Name' are honoured.", classes="opt-help")
+            yield Static(
+                "Columns map to fields in order. Lines like '#separator:tab', '#html:true', "
+                "'#tags column:3', '#deck:Name' and '#notetype:Name' are honoured.",
+                classes="opt-help"
+            )
             with Horizontal(classes="dialog-buttons"):
                 yield Button("Import", variant="primary", id="go")
                 yield Button("Cancel", id="cancel")
@@ -146,12 +183,14 @@ class TextImportScreen(ModalScreen[None]):
             delimiter=None if delim == "auto" else delim,
             allow_html=self.query_one("#ti-html", Checkbox).value,
             extra_tags=self.query_one("#ti-tags", Input).value.split(),
-            duplicates=self.query_one("#ti-dupes", Select).value,
+            duplicates=self.query_one("#ti-dupes", Select).value
         )
         try:
             result = import_text(self.col, self.path, opts)
         except Exception as err:
-            self.app.push_screen(MessageDialog("Import failed", f"{type(err).__name__}: {err}"))
+            self.app.push_screen(
+                MessageDialog("Import failed", f"{type(err).__name__}: {err}")
+            )
             return
         self.dismiss(None)
         self.app.push_screen(MessageDialog("Import complete", result.summary()))
@@ -164,7 +203,7 @@ class TextImportScreen(ModalScreen[None]):
 FORMATS = [
     ("Anki Deck Package (*.apkg)", "apkg"),
     ("Anki Collection Package (*.colpkg)", "colpkg"),
-    ("Notes in Plain Text (*.txt)", "txt"),
+    ("Notes in Plain Text (*.txt)", "txt")
 ]
 
 
@@ -180,7 +219,9 @@ class ExportScreen(ModalScreen[None]):
         return self.app.col
 
     def compose(self) -> ComposeResult:
-        decks = [("All decks", 0)] + [(d["name"], int(d["id"])) for d in self.col.all_decks() if not d["dyn"]]
+        decks = [("All decks", 0)] + [
+            (d["name"], int(d["id"])) for d in self.col.all_decks() if not d["dyn"]
+        ]
         initial = self.did if self.did and any(v == self.did for _, v in decks) else 0
         with Vertical(classes="dialog dialog-wide"):
             yield Label("Export", classes="dialog-title")
@@ -210,7 +251,10 @@ class ExportScreen(ModalScreen[None]):
             did = self.did or 0
             deck = self.col.get_deck(did) if did else None
             base = deck["name"].replace("::", "-") if deck else "All Decks"
-            base = "".join(c if c.isalnum() or c in " -_" else "_" for c in base).strip() or "deck"
+            base = (
+                "".join(c if c.isalnum() or c in " -_" else "_" for c in base).strip()
+                or "deck"
+            )
             name = f"{base}.{fmt}"
         return os.path.join(os.path.expanduser("~"), name)
 
@@ -256,9 +300,9 @@ class ExportScreen(ModalScreen[None]):
                 "Export to",
                 start=os.path.dirname(current) or os.path.expanduser("~"),
                 save=True,
-                default_name=os.path.basename(current),
+                default_name=os.path.basename(current)
             ),
-            picked,
+            picked
         )
 
     @on(Button.Pressed, "#go")
@@ -282,11 +326,15 @@ class ExportScreen(ModalScreen[None]):
                     path,
                     did,
                     include_scheduling=self.query_one("#ex-sched", Checkbox).value,
-                    include_media=self.query_one("#ex-media", Checkbox).value,
+                    include_media=self.query_one("#ex-media", Checkbox).value
                 )
                 msg = f"Exported {notes} notes / {cards} cards to\n{path}"
             elif fmt == "colpkg":
-                export_colpkg(self.col, path, include_media=self.query_one("#ex-media", Checkbox).value)
+                export_colpkg(
+                    self.col,
+                    path,
+                    include_media=self.query_one("#ex-media", Checkbox).value
+                )
                 msg = f"Collection exported to\n{path}"
             else:
                 n = export_notes_text(
@@ -294,11 +342,13 @@ class ExportScreen(ModalScreen[None]):
                     path,
                     did,
                     include_html=self.query_one("#ex-html", Checkbox).value,
-                    include_tags=self.query_one("#ex-tags", Checkbox).value,
+                    include_tags=self.query_one("#ex-tags", Checkbox).value
                 )
                 msg = f"Exported {n} notes to\n{path}"
         except Exception as err:
-            self.app.push_screen(MessageDialog("Export failed", f"{type(err).__name__}: {err}"))
+            self.app.push_screen(
+                MessageDialog("Export failed", f"{type(err).__name__}: {err}")
+            )
             return
         self.dismiss(None)
         self.app.push_screen(MessageDialog("Export complete", msg))

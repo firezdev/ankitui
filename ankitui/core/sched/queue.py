@@ -32,7 +32,7 @@ class BuryMode:
         return cls(
             bury_new=bool(conf["new"].get("bury", False)),
             bury_reviews=bool(conf["rev"].get("bury", False)),
-            bury_interday_learning=bool(conf.get("buryInterdayLearning", False)),
+            bury_interday_learning=bool(conf.get("buryInterdayLearning", False))
         )
 
     def any(self) -> bool:
@@ -73,7 +73,9 @@ def deck_today_counts(deck: dict, today: int) -> tuple[int, int]:
     return (new[1] if new[0] == today else 0, rev[1] if rev[0] == today else 0)
 
 
-def remaining_limits(deck: dict, conf: dict | None, today: int, new_ignores_review_limit: bool) -> RemainingLimits:
+def remaining_limits(
+    deck: dict, conf: dict | None, today: int, new_ignores_review_limit: bool
+) -> RemainingLimits:
     """Port of RemainingLimits::new_for_normal_deck_v3."""
     if deck.get("dyn") or conf is None:
         return RemainingLimits()
@@ -93,7 +95,9 @@ def remaining_limits(deck: dict, conf: dict | None, today: int, new_ignores_revi
     if not new_ignores_review_limit:
         review_limit -= new_today
         new_limit = min(new_limit, review_limit)
-    return RemainingLimits(max(review_limit, 0), max(new_limit, 0), not new_ignores_review_limit)
+    return RemainingLimits(
+        max(review_limit, 0), max(new_limit, 0), not new_ignores_review_limit
+    )
 
 
 class LimitTree:
@@ -109,7 +113,9 @@ class LimitTree:
             did = int(deck["id"])
             conf = None if deck["dyn"] else col.config_for_deck(did)
             self.limits[did] = remaining_limits(deck, conf, today, ignore)
-            parent_name = deck["name"].rsplit("::", 1)[0] if "::" in deck["name"] else None
+            parent_name = (
+                deck["name"].rsplit("::", 1)[0] if "::" in deck["name"] else None
+            )
             self.parent[did] = by_name.get(parent_name) if parent_name else None
         # decks are sorted by name, so parents are capped before their children
         for deck in decks:
@@ -174,7 +180,7 @@ class CardQueues:
         intraday: list[LearningEntry],
         current_day: int,
         learn_ahead_secs: int,
-        deck_id: int,
+        deck_id: int
     ):
         self.counts = counts
         self.main: deque[MainEntry] = deque(main)
@@ -213,7 +219,9 @@ class CardQueues:
         last_ahead = self.learn_ahead_cutoff()
         self.current_learning_cutoff = int(time.time())
         new_ahead = self.learn_ahead_cutoff()
-        self.counts.learning += sum(1 for e in self.intraday if last_ahead < e.due <= new_ahead)
+        self.counts.learning += sum(
+            1 for e in self.intraday if last_ahead < e.due <= new_ahead
+        )
 
     def _main_count_delta(self, kind: str, delta: int) -> None:
         if kind == KIND_NEW:
@@ -250,7 +258,9 @@ class CardQueues:
                 return
 
     def contains(self, cid: int) -> bool:
-        return any(e.id == cid for e in self.intraday) or any(m.id == cid for m in self.main)
+        return any(e.id == cid for e in self.intraday) or any(
+            m.id == cid for m in self.main
+        )
 
     def move_to_front(self, cid: int) -> bool:
         for i, e in enumerate(self.intraday):
@@ -269,7 +279,10 @@ class CardQueues:
         return False
 
     def maybe_requeue_learning_card(self, card, next_day_at: int) -> None:
-        if card.queue not in (consts.QUEUE_LRN, consts.QUEUE_PREVIEW) or card.due >= next_day_at:
+        if (
+            card.queue not in (consts.QUEUE_LRN, consts.QUEUE_PREVIEW)
+            or card.due >= next_day_at
+        ):
             return
         entry = LearningEntry(due=card.due, id=card.id, mod=card.mod, reps=card.reps)
         cutoff = self.learn_ahead_cutoff()
@@ -277,7 +290,9 @@ class CardQueues:
             # learning collapsed: avoid showing the same card twice in a row
             nxt = self.intraday[0]
             if nxt.due >= entry.due and nxt.due + 1 < cutoff:
-                entry = LearningEntry(due=nxt.due + 1, id=card.id, mod=card.mod, reps=card.reps)
+                entry = LearningEntry(
+                    due=nxt.due + 1, id=card.id, mod=card.mod, reps=card.reps
+                )
         self.insert_intraday(entry)
 
     def insert_intraday(self, entry: LearningEntry) -> None:
@@ -385,9 +400,15 @@ class QueueBuilder:
         new_mode = self._bury_mode(home_did)
         previous = self.seen_notes.get(nid)
         if previous is None:
-            self.seen_notes[nid] = BuryMode(new_mode.bury_new, new_mode.bury_reviews, new_mode.bury_interday_learning)
+            self.seen_notes[nid] = BuryMode(
+                new_mode.bury_new,
+                new_mode.bury_reviews,
+                new_mode.bury_interday_learning
+            )
             return None
-        snapshot = BuryMode(previous.bury_new, previous.bury_reviews, previous.bury_interday_learning)
+        snapshot = BuryMode(
+            previous.bury_new, previous.bury_reviews, previous.bury_interday_learning
+        )
         previous.bury_new |= new_mode.bury_new
         previous.bury_reviews |= new_mode.bury_reviews
         previous.bury_interday_learning |= new_mode.bury_interday_learning
@@ -408,7 +429,7 @@ class QueueBuilder:
         rows = self.col.db.execute(
             f"SELECT id, nid, due, mod, did, odid, reps FROM cards WHERE did IN ({self._in_active()}) "
             f"AND queue IN ({consts.QUEUE_LRN},{consts.QUEUE_PREVIEW}) AND due <= ?",
-            (self.timing.next_day_at,),
+            (self.timing.next_day_at,)
         ).fetchall()
         for cid, nid, due, mod, did, odid, reps in rows:
             self._update_bury_mode(nid, odid or did)
@@ -449,10 +470,12 @@ class QueueBuilder:
         rows = self.col.db.execute(
             f"SELECT id, nid, due, ivl, factor, mod, did, odid, reps, ord FROM cards "
             f"WHERE did IN ({self._in_active()}) AND queue = ? AND due <= ?",
-            (queue, self.timing.days_elapsed),
+            (queue, self.timing.days_elapsed)
         ).fetchall()
         cards = [_Due(*r) for r in rows]
-        order = self.conf.get("reviewOrder", 0) if self.conf else consts.REVIEW_ORDER_DAY
+        order = (
+            self.conf.get("reviewOrder", 0) if self.conf else consts.REVIEW_ORDER_DAY
+        )
         cards.sort(key=self._review_sort_key(order))
         for card in cards:
             if self.limits.root_limit_reached(KIND_REVIEW):
@@ -461,16 +484,22 @@ class QueueBuilder:
                 continue
             previous = self._update_bury_mode(card.nid, card.odid or card.did)
             if previous is not None:
-                bury = previous.bury_interday_learning if queue == consts.QUEUE_DAY_LRN else previous.bury_reviews
+                bury = (
+                    previous.bury_interday_learning
+                    if queue == consts.QUEUE_DAY_LRN
+                    else previous.bury_reviews
+                )
                 if bury:
                     continue
-            (self.day_learning if queue == consts.QUEUE_DAY_LRN else self.review).append(card)
+            (
+                self.day_learning if queue == consts.QUEUE_DAY_LRN else self.review
+            ).append(card)
             self.limits.decrement(card.did, KIND_REVIEW)
 
     def _new_rows(self, dids: str, sort: str, salt: int) -> list[_New]:
         rows = self.col.db.execute(
             f"SELECT id, nid, ord, mod, did, odid, due FROM cards WHERE did IN ({dids}) AND queue = ?",
-            (consts.QUEUE_NEW,),
+            (consts.QUEUE_NEW,)
         ).fetchall()
         cards = [_New(*r) for r in rows]
         if sort == "lowest":
@@ -494,11 +523,20 @@ class QueueBuilder:
 
     def _gather_new(self) -> None:
         salt = (self.timing.days_elapsed * 2654435761) & 0xFFFFFFFF
-        priority = self.conf.get("newGatherPriority", 0) if self.conf else consts.NEW_GATHER_DECK
-        if priority in (consts.NEW_GATHER_DECK, consts.NEW_GATHER_DECK_THEN_RANDOM_NOTES):
+        priority = (
+            self.conf.get("newGatherPriority", 0)
+            if self.conf
+            else consts.NEW_GATHER_DECK
+        )
+        if priority in (
+            consts.NEW_GATHER_DECK,
+            consts.NEW_GATHER_DECK_THEN_RANDOM_NOTES
+        ):
             sort = "lowest" if priority == consts.NEW_GATHER_DECK else "random_notes"
             names = {int(d["id"]): d["name"] for d in self.col.decks.values()}
-            for did in sorted(self.active_ids, key=lambda d: [p.lower() for p in names[d].split("::")]):
+            for did in sorted(
+                self.active_ids, key=lambda d: [p.lower() for p in names[d].split("::")]
+            ):
                 if self.limits.root_limit_reached(KIND_NEW):
                     break
                 if self.limits.limit_reached(did, KIND_NEW):
@@ -512,7 +550,7 @@ class QueueBuilder:
             consts.NEW_GATHER_LOWEST_POSITION: "lowest",
             consts.NEW_GATHER_HIGHEST_POSITION: "highest",
             consts.NEW_GATHER_RANDOM_NOTES: "random_notes",
-            consts.NEW_GATHER_RANDOM_CARDS: "random_cards",
+            consts.NEW_GATHER_RANDOM_CARDS: "random_cards"
         }.get(priority, "lowest")
         for card in self._new_rows(self._in_active(), sort, salt):
             if self.limits.root_limit_reached(KIND_NEW):
@@ -522,7 +560,9 @@ class QueueBuilder:
     # -------------------------------------------------------------- building
 
     def _sort_new(self) -> None:
-        order = self.conf.get("newSortOrder", 0) if self.conf else consts.NEW_SORT_NO_SORT
+        order = (
+            self.conf.get("newSortOrder", 0) if self.conf else consts.NEW_SORT_NO_SORT
+        )
         salt = self.timing.days_elapsed
         if order == consts.NEW_SORT_TEMPLATE:
             self.new.sort(key=lambda c: c.ord)
@@ -537,11 +577,19 @@ class QueueBuilder:
         self._sort_new()
         self.learning.sort()
         cutoff = int(time.time()) + learn_ahead_secs
-        learn_count = sum(1 for e in self.learning if e.due <= cutoff) + len(self.day_learning)
+        learn_count = sum(1 for e in self.learning if e.due <= cutoff) + len(
+            self.day_learning
+        )
         reviews = [MainEntry(c.id, c.mod, KIND_REVIEW) for c in self.review]
-        day_learning = [MainEntry(c.id, c.mod, KIND_DAY_LEARN) for c in self.day_learning]
+        day_learning = [
+            MainEntry(c.id, c.mod, KIND_DAY_LEARN) for c in self.day_learning
+        ]
         new = [MainEntry(c.id, c.mod, KIND_NEW) for c in self.new]
-        day_mix = self.conf.get("interdayLearningMix", 0) if self.conf else consts.MIX_WITH_REVIEWS
+        day_mix = (
+            self.conf.get("interdayLearningMix", 0)
+            if self.conf
+            else consts.MIX_WITH_REVIEWS
+        )
         new_mix = self.conf.get("newMix", 0) if self.conf else consts.MIX_WITH_REVIEWS
         main = _merge(reviews, day_learning, day_mix, consts.MIX_BEFORE_REVIEWS)
         main = _merge(main, new, new_mix, consts.MIX_BEFORE_REVIEWS)
@@ -551,5 +599,5 @@ class QueueBuilder:
             self.learning,
             self.timing.days_elapsed,
             learn_ahead_secs,
-            int(self.root["id"]),
+            int(self.root["id"])
         )

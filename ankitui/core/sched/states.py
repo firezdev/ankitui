@@ -103,7 +103,7 @@ class StateContext:
             leech_threshold=8,
             relearn_steps=LearningSteps([10.0]),
             lapse_multiplier=0.0,
-            minimum_lapse_interval=1,
+            minimum_lapse_interval=1
         )
 
 
@@ -142,26 +142,32 @@ class LearnState:
             again=self._answer_again(ctx),
             hard=self._answer_hard(ctx),
             good=self._answer_good(ctx),
-            easy=self._answer_easy(ctx),
+            easy=self._answer_easy(ctx)
         )
 
     def _graduate(self, ctx: StateContext, interval: float) -> "ReviewState":
         minimum, maximum = ctx.min_and_max_review_intervals(1)
         return ReviewState(
-            scheduled_days=ctx.with_review_fuzz(max(float(rust_round(interval)), 1.0), minimum, maximum),
-            ease_factor=ctx.initial_ease_factor,
+            scheduled_days=ctx.with_review_fuzz(
+                max(float(rust_round(interval)), 1.0), minimum, maximum
+            ),
+            ease_factor=ctx.initial_ease_factor
         )
 
     def _answer_again(self, ctx: StateContext) -> "CardState":
         delay = ctx.steps.again_delay_secs_learn()
         if delay is not None:
-            return LearnState(remaining_steps=ctx.steps.remaining_for_failed(), scheduled_secs=delay)
+            return LearnState(
+                remaining_steps=ctx.steps.remaining_for_failed(), scheduled_secs=delay
+            )
         return self._graduate(ctx, float(ctx.graduating_interval_good))
 
     def _answer_hard(self, ctx: StateContext) -> "CardState":
         delay = ctx.steps.hard_delay_secs(self.remaining_steps)
         if delay is not None:
-            return LearnState(remaining_steps=self.remaining_steps, scheduled_secs=delay)
+            return LearnState(
+                remaining_steps=self.remaining_steps, scheduled_secs=delay
+            )
         return self._graduate(ctx, float(ctx.graduating_interval_good))
 
     def _answer_good(self, ctx: StateContext) -> "CardState":
@@ -169,15 +175,17 @@ class LearnState:
         if delay is not None:
             return LearnState(
                 remaining_steps=ctx.steps.remaining_for_good(self.remaining_steps),
-                scheduled_secs=delay,
+                scheduled_secs=delay
             )
         return self._graduate(ctx, float(ctx.graduating_interval_good))
 
     def _answer_easy(self, ctx: StateContext) -> "ReviewState":
         minimum, maximum = ctx.min_and_max_review_intervals(1)
         return ReviewState(
-            scheduled_days=ctx.with_review_fuzz(float(ctx.graduating_interval_easy), minimum, maximum),
-            ease_factor=ctx.initial_ease_factor,
+            scheduled_days=ctx.with_review_fuzz(
+                float(ctx.graduating_interval_easy), minimum, maximum
+            ),
+            ease_factor=ctx.initial_ease_factor
         )
 
 
@@ -207,21 +215,25 @@ class ReviewState:
                 self,
                 scheduled_days=hard,
                 elapsed_days=0,
-                ease_factor=f32(max(self.ease_factor + EASE_FACTOR_HARD_DELTA, MINIMUM_EASE_FACTOR)),
+                ease_factor=f32(
+                    max(self.ease_factor + EASE_FACTOR_HARD_DELTA, MINIMUM_EASE_FACTOR)
+                )
             ),
             good=replace(self, scheduled_days=good, elapsed_days=0),
             easy=replace(
                 self,
                 scheduled_days=easy,
                 elapsed_days=0,
-                ease_factor=f32(self.ease_factor + EASE_FACTOR_EASY_DELTA),
-            ),
+                ease_factor=f32(self.ease_factor + EASE_FACTOR_EASY_DELTA)
+            )
         )
 
     def failing_review_interval(self, ctx: StateContext) -> float:
         minimum, maximum = ctx.min_and_max_review_intervals(ctx.minimum_lapse_interval)
         interval = ctx.with_review_fuzz(
-            f32(max(float(self.scheduled_days), 1.0) * ctx.lapse_multiplier), minimum, maximum
+            f32(max(float(self.scheduled_days), 1.0) * ctx.lapse_multiplier),
+            minimum,
+            maximum
         )
         return float(interval)
 
@@ -232,18 +244,20 @@ class ReviewState:
         again_review = ReviewState(
             scheduled_days=max(rust_round(scheduled_days), 1),
             elapsed_days=0,
-            ease_factor=f32(max(self.ease_factor + EASE_FACTOR_AGAIN_DELTA, MINIMUM_EASE_FACTOR)),
+            ease_factor=f32(
+                max(self.ease_factor + EASE_FACTOR_AGAIN_DELTA, MINIMUM_EASE_FACTOR)
+            ),
             lapses=lapses,
-            leeched=leeched,
+            leeched=leeched
         )
         delay = ctx.relearn_steps.again_delay_secs_learn()
         if delay is not None:
             return RelearnState(
                 learning=LearnState(
                     remaining_steps=ctx.relearn_steps.remaining_for_failed(),
-                    scheduled_secs=delay,
+                    scheduled_secs=delay
                 ),
-                review=again_review,
+                review=again_review
             )
         return again_review
 
@@ -252,7 +266,9 @@ class ReviewState:
             return self._passing_early_review_intervals(ctx)
         return self._passing_nonearly_review_intervals(ctx)
 
-    def _passing_nonearly_review_intervals(self, ctx: StateContext) -> tuple[int, int, int]:
+    def _passing_nonearly_review_intervals(
+        self, ctx: StateContext
+    ) -> tuple[int, int, int]:
         current_interval = max(float(self.scheduled_days), 1.0)
         days_late = float(max(self.days_late(), 0))
         hard_factor = ctx.hard_multiplier
@@ -260,19 +276,29 @@ class ReviewState:
         hard_interval = constrain_passing_interval(
             ctx, f32(current_interval * hard_factor), hard_minimum, True
         )
-        good_minimum = self.scheduled_days + 1 if hard_factor <= 1.0 else hard_interval + 1
+        good_minimum = (
+            self.scheduled_days + 1 if hard_factor <= 1.0 else hard_interval + 1
+        )
         good_interval = constrain_passing_interval(
-            ctx, f32(f32(current_interval + days_late / 2.0) * self.ease_factor), good_minimum, True
+            ctx,
+            f32(f32(current_interval + days_late / 2.0) * self.ease_factor),
+            good_minimum,
+            True
         )
         easy_interval = constrain_passing_interval(
             ctx,
-            f32(f32((current_interval + days_late) * self.ease_factor) * ctx.easy_multiplier),
+            f32(
+                f32((current_interval + days_late) * self.ease_factor)
+                * ctx.easy_multiplier
+            ),
             good_interval + 1,
-            True,
+            True
         )
         return hard_interval, good_interval, easy_interval
 
-    def _passing_early_review_intervals(self, ctx: StateContext) -> tuple[int, int, int]:
+    def _passing_early_review_intervals(
+        self, ctx: StateContext
+    ) -> tuple[int, int, int]:
         scheduled = max(float(self.scheduled_days), 1.0)
         elapsed = float(self.elapsed_days)
         factor = ctx.hard_multiplier
@@ -285,7 +311,10 @@ class ReviewState:
         )
         reduced_bonus = ctx.easy_multiplier - (ctx.easy_multiplier - 1.0) / 2.0
         easy_interval = constrain_passing_interval(
-            ctx, f32(max(elapsed * self.ease_factor, scheduled) * reduced_bonus), 0, False
+            ctx,
+            f32(max(elapsed * self.ease_factor, scheduled) * reduced_bonus),
+            0,
+            False
         )
         return hard_interval, good_interval, easy_interval
 
@@ -307,7 +336,7 @@ class RelearnState:
             again=self._answer_again(ctx),
             hard=self._answer_hard(ctx),
             good=self._answer_good(ctx),
-            easy=self._answer_easy(ctx),
+            easy=self._answer_easy(ctx)
         )
 
     def _answer_again(self, ctx: StateContext) -> "CardState":
@@ -317,13 +346,13 @@ class RelearnState:
             return RelearnState(
                 learning=LearnState(
                     remaining_steps=ctx.relearn_steps.remaining_for_failed(),
-                    scheduled_secs=delay,
+                    scheduled_secs=delay
                 ),
                 review=replace(
                     self.review,
                     scheduled_days=max(rust_round(scheduled_days), 1),
-                    elapsed_days=0,
-                ),
+                    elapsed_days=0
+                )
             )
         return self.review
 
@@ -332,7 +361,7 @@ class RelearnState:
         if delay is not None:
             return RelearnState(
                 learning=replace(self.learning, scheduled_secs=delay),
-                review=replace(self.review, elapsed_days=0),
+                review=replace(self.review, elapsed_days=0)
             )
         return self.review
 
@@ -341,15 +370,19 @@ class RelearnState:
         if delay is not None:
             return RelearnState(
                 learning=LearnState(
-                    remaining_steps=ctx.relearn_steps.remaining_for_good(self.learning.remaining_steps),
-                    scheduled_secs=delay,
+                    remaining_steps=ctx.relearn_steps.remaining_for_good(
+                        self.learning.remaining_steps
+                    ),
+                    scheduled_secs=delay
                 ),
-                review=replace(self.review, elapsed_days=0),
+                review=replace(self.review, elapsed_days=0)
             )
         return self.review
 
     def _answer_easy(self, ctx: StateContext) -> "ReviewState":
-        return replace(self.review, scheduled_days=self.review.scheduled_days + 1, elapsed_days=0)
+        return replace(
+            self.review, scheduled_days=self.review.scheduled_days + 1, elapsed_days=0
+        )
 
 
 @dataclass(frozen=True)
@@ -369,7 +402,7 @@ class PreviewState:
             again=_delay_or_return(ctx.preview_again),
             hard=_delay_or_return(ctx.preview_hard),
             good=_delay_or_return(ctx.preview_good),
-            easy=_delay_or_return(0),
+            easy=_delay_or_return(0)
         )
 
 
@@ -400,7 +433,7 @@ class ReschedulingFilterState:
                 again=_maybe_wrap(normal.again),
                 hard=_maybe_wrap(normal.hard),
                 good=_maybe_wrap(normal.good),
-                easy=_maybe_wrap(normal.easy),
+                easy=_maybe_wrap(normal.easy)
             )
         return normal
 
@@ -411,7 +444,14 @@ def _maybe_wrap(state: "CardState") -> "CardState":
     return ReschedulingFilterState(original_state=state)
 
 
-CardState = Union[NewState, LearnState, ReviewState, RelearnState, PreviewState, ReschedulingFilterState]
+CardState = Union[
+    NewState,
+    LearnState,
+    ReviewState,
+    RelearnState,
+    PreviewState,
+    ReschedulingFilterState
+]
 
 
 @dataclass(frozen=True)
@@ -444,7 +484,9 @@ def is_leeched(state: CardState) -> bool:
 def new_position_of(state: CardState) -> int | None:
     if isinstance(state, NewState):
         return state.position
-    if isinstance(state, ReschedulingFilterState) and isinstance(state.original_state, NewState):
+    if isinstance(state, ReschedulingFilterState) and isinstance(
+        state.original_state, NewState
+    ):
         return state.original_state.position
     return None
 
@@ -456,7 +498,9 @@ def leech_threshold_met(lapses: int, threshold: int) -> bool:
     return False
 
 
-def constrain_passing_interval(ctx: StateContext, interval: float, minimum: int, fuzz: bool) -> int:
+def constrain_passing_interval(
+    ctx: StateContext, interval: float, minimum: int, fuzz: bool
+) -> int:
     interval = f32(interval * ctx.interval_multiplier)
     minimum, maximum = ctx.min_and_max_review_intervals(minimum)
     if fuzz:

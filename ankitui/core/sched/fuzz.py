@@ -8,7 +8,7 @@ import random
 _FUZZ_RANGES = (
     (2.5, 7.0, 0.15),
     (7.0, 20.0, 0.1),
-    (20.0, float("inf"), 0.05),
+    (20.0, float("inf"), 0.05)
 )
 
 
@@ -31,7 +31,9 @@ def fuzz_bounds(interval: float) -> tuple[int, int]:
     return rust_round(interval - delta), rust_round(interval + delta)
 
 
-def constrained_fuzz_bounds(interval: float, minimum: int, maximum: int) -> tuple[int, int]:
+def constrained_fuzz_bounds(
+    interval: float, minimum: int, maximum: int
+) -> tuple[int, int]:
     minimum = min(minimum, maximum)
     interval = min(max(interval, float(minimum)), float(maximum))
     lower, upper = fuzz_bounds(interval)
@@ -42,7 +44,9 @@ def constrained_fuzz_bounds(interval: float, minimum: int, maximum: int) -> tupl
     return lower, upper
 
 
-def with_review_fuzz(fuzz_factor: float | None, interval: float, minimum: int, maximum: int) -> int:
+def with_review_fuzz(
+    fuzz_factor: float | None, interval: float, minimum: int, maximum: int
+) -> int:
     if fuzz_factor is not None:
         lower, upper = constrained_fuzz_bounds(interval, minimum, maximum)
         return int(math.floor(lower + fuzz_factor * (1 + upper - lower)))

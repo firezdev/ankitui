@@ -43,7 +43,9 @@ async def test_add_and_study(tmp_path):
 async def test_type_answer(tmp_path):
     app = make_app(tmp_path)
     async with app.run_test(size=(120, 40)) as pilot:
-        add_basic(app.col, "capital of France", "Paris", notetype="Basic (type in the answer)")
+        add_basic(
+            app.col, "capital of France", "Paris", notetype="Basic (type in the answer)"
+        )
         app.screen.refresh_decks()
         await pilot.press("enter")
         await pilot.pause()
@@ -85,7 +87,10 @@ async def test_custom_study_screen(tmp_path):
         app.screen.query_one("#cs-value").value = "2"
         app.screen.submit()
         await pilot.pause()
-        assert app.col.get_deck(app.col.current_deck_id())["name"] == "Custom Study Session"
+        assert (
+            app.col.get_deck(app.col.current_deck_id())["name"]
+            == "Custom Study Session"
+        )
         assert app.col.sched.counts().new == 2
 
 
@@ -129,7 +134,9 @@ def test_steps_parsing():
 
 
 def test_html_render():
-    text = html_to_text('<b>bold</b><br><span class="cloze">[...]</span><div>x &amp; y</div>[sound:a.mp3]<img src="c.png">')
+    text = html_to_text(
+        '<b>bold</b><br><span class="cloze">[...]</span><div>x &amp; y</div>[sound:a.mp3]<img src="c.png">'
+    )
     plain = text.plain
     assert "bold" in plain and "[...]" in plain and "x & y" in plain
     assert "♪ a.mp3" in plain and "[image: c.png]" in plain
@@ -202,7 +209,8 @@ async def test_login_and_sync_flow(tmp_path, monkeypatch):
 
 
 @pytest.mark.skipif(
-    not os.environ.get("ANKITUI_SYNC_TEST_URL"), reason="set ANKITUI_SYNC_TEST_URL to run against a real Anki sync server"
+    not os.environ.get("ANKITUI_SYNC_TEST_URL"),
+    reason="set ANKITUI_SYNC_TEST_URL to run against a real Anki sync server"
 )
 async def test_sync_with_anki_library(tmp_path, monkeypatch):
     pytest.importorskip("anki")
@@ -211,7 +219,9 @@ async def test_sync_with_anki_library(tmp_path, monkeypatch):
     from ankitui.core.ankilib_sync import login
 
     url = os.environ["ANKITUI_SYNC_TEST_URL"]
-    user, password = os.environ.get("ANKITUI_SYNC_TEST_USER", "alice:secret").split(":", 1)
+    user, password = os.environ.get("ANKITUI_SYNC_TEST_USER", "alice:secret").split(
+        ":", 1
+    )
     app = make_app(tmp_path)
     async with app.run_test(size=(120, 40)) as pilot:
         add_basic(app.col, "via library")
@@ -226,7 +236,9 @@ async def test_sync_with_anki_library(tmp_path, monkeypatch):
             if isinstance(app.screen, SyncScreen) and not app.screen.running:
                 break
         assert app.screen.use_library
-        assert "Collection uploaded" in str(app.screen.query_one("#sync-messages").render())
+        assert "Collection uploaded" in str(
+            app.screen.query_one("#sync-messages").render()
+        )
         assert app.col is not None and app.col.note_count() == 1
 
 
@@ -247,7 +259,10 @@ async def test_settings_screen(tmp_path, monkeypatch):
         # opening the screen must not modify the collection
         assert app.col.mod == mod
         assert "alice" in str(screen.query_one("#account-status").render())
-        assert screen.query_one("#logout").display and not screen.query_one("#login").display
+        assert (
+            screen.query_one("#logout").display
+            and not screen.query_one("#login").display
+        )
 
         screen.query_one("#sync-media").value = False
         screen.query_one("#parent-limits").value = True
@@ -334,7 +349,9 @@ async def test_reviewer_flag_and_edit_actions(tmp_path):
         await pilot.press("e")
         await pilot.pause()
         assert isinstance(app.screen, EditNoteScreen)
-        assert app.screen.query_one("#reset-card") and app.screen.query_one("#deck-options")
+        assert app.screen.query_one("#reset-card") and app.screen.query_one(
+            "#deck-options"
+        )
         await pilot.press("ctrl+d")
         await pilot.pause()
         assert isinstance(app.screen, ConfirmDialog)
@@ -348,13 +365,21 @@ async def test_reviewer_flag_and_edit_actions(tmp_path):
 def test_server_args(monkeypatch):
     from ankitui.server import parse_args, server_env
 
-    args = parse_args(["-u", "alice:secret", "-u", "bob:pw", "-p", "9000", "--data", "/tmp/x"])
+    args = parse_args(
+        ["-u", "alice:secret", "-u", "bob:pw", "-p", "9000", "--data", "/tmp/x"]
+    )
     env = server_env(args, {"SYNC_USER1": "old:old", "HOME": "/h"})
     assert env["SYNC_USER1"] == "alice:secret" and env["SYNC_USER2"] == "bob:pw"
-    assert env["SYNC_PORT"] == "9000" and env["SYNC_BASE"] == "/tmp/x" and env["HOME"] == "/h"
+    assert (
+        env["SYNC_PORT"] == "9000"
+        and env["SYNC_BASE"] == "/tmp/x"
+        and env["HOME"] == "/h"
+    )
     monkeypatch.setattr("getpass.getpass", lambda _prompt: "typed")
     assert server_env(parse_args(["-u", "carol"]), {})["SYNC_USER1"] == "carol:typed"
-    assert server_env(parse_args([]), {"SYNC_USER1": "env:pw"})["SYNC_USER1"] == "env:pw"
+    assert (
+        server_env(parse_args([]), {"SYNC_USER1": "env:pw"})["SYNC_USER1"] == "env:pw"
+    )
     with pytest.raises(SystemExit):
         server_env(parse_args([]), {})
 
@@ -373,7 +398,9 @@ async def test_stats_scroll_over_plot(tmp_path):
         from textual import events
 
         for _ in range(3):
-            plot.post_message(events.MouseScrollDown(plot, 10, 5, 0, 1, 0, False, False, False))
+            plot.post_message(
+                events.MouseScrollDown(plot, 10, 5, 0, 1, 0, False, False, False)
+            )
             await pilot.pause()
         assert scroll.scroll_y > 0
         # the plot itself must not zoom
@@ -394,7 +421,9 @@ async def test_stacked_bars_have_no_gaps(tmp_path):
     async with app.run_test(size=(60, 24)) as pilot:
         plot = app.query_one("#p")
         # layer boundaries that fall in the middle of cells
-        stacked_bars(plot, [1, 2, 3], [([1.3, 2.7, 0.9], "red"), ([2.2, 1.1, 3.4], "green")])
+        stacked_bars(
+            plot, [1, 2, 3], [([1.3, 2.7, 0.9], "red"), ([2.2, 1.1, 3.4], "green")]
+        )
         await pilot.pause(0.2)
         canvas = plot.query_one("#plot", Canvas)
         for col in range(canvas.size.width):
@@ -417,7 +446,9 @@ def test_image_helpers(tmp_path):
     (tmp_path / "a b.png").write_bytes(b"x")
     assert media_file(str(tmp_path), "a b.png") == str(tmp_path / "a b.png")
     assert media_file(str(tmp_path), "a%20b.png") == str(tmp_path / "a b.png")
-    assert media_file(str(tmp_path), "../a b.png") == str(tmp_path / "a b.png")  # stays in the media folder
+    assert media_file(str(tmp_path), "../a b.png") == str(
+        tmp_path / "a b.png"
+    )  # stays in the media folder
     assert media_file(str(tmp_path), "https://example.com/a b.png") is None
     assert media_file(str(tmp_path), "missing.png") is None
 

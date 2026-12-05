@@ -77,7 +77,13 @@ class LibResult:
 class AnkiLibSession:
     """An open pylib collection for the duration of one sync. Call close() at the end."""
 
-    def __init__(self, path: str, hkey: str, endpoint: str | None, progress: Progress | None = None):
+    def __init__(
+        self,
+        path: str,
+        hkey: str,
+        endpoint: str | None,
+        progress: Progress | None = None
+    ):
         from anki.collection import Collection
         from anki.sync_pb2 import SyncAuth
 
@@ -97,7 +103,12 @@ class AnkiLibSession:
             out = self.col.sync_collection(self.auth, False)
         except Exception as err:
             raise _error(err) from err
-        result = LibResult("no_changes", out.server_message, out.new_endpoint or None, media_usn=out.server_media_usn)
+        result = LibResult(
+            "no_changes",
+            out.server_message,
+            out.new_endpoint or None,
+            media_usn=out.server_media_usn
+        )
         if out.new_endpoint:
             self.auth.endpoint = out.new_endpoint
         if out.required == NORMAL_SYNC:
@@ -111,10 +122,14 @@ class AnkiLibSession:
         return result
 
     def full_sync(self, upload: bool, media_usn: int | None) -> None:
-        self.progress("Uploading collection..." if upload else "Downloading collection...")
+        self.progress(
+            "Uploading collection..." if upload else "Downloading collection..."
+        )
         try:
             self.col.close_for_full_sync()
-            self.col.full_upload_or_download(auth=self.auth, server_usn=media_usn, upload=upload)
+            self.col.full_upload_or_download(
+                auth=self.auth, server_usn=media_usn, upload=upload
+            )
         except Exception as err:
             raise _error(err) from err
         finally:
@@ -130,7 +145,9 @@ class AnkiLibSession:
                     break
                 p = status.progress
                 if p.checked or p.added or p.removed:
-                    self.progress(f"Media: checked {p.checked}, added {p.added}, removed {p.removed}")
+                    self.progress(
+                        f"Media: checked {p.checked}, added {p.added}, removed {p.removed}"
+                    )
                 time.sleep(0.3)
         except Exception as err:
             raise _error(err) from err

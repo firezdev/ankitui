@@ -11,7 +11,23 @@ from rich.text import Text
 
 from ..core.template import TYPE_ANSWER_MARKER
 
-_BLOCK_TAGS = {"div", "p", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "table", "blockquote", "pre"}
+_BLOCK_TAGS = {
+    "div",
+    "p",
+    "li",
+    "tr",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "ul",
+    "ol",
+    "table",
+    "blockquote",
+    "pre"
+}
 _SOUND_RE = re.compile(r"\[sound:([^\]]+)\]")
 _COLOR_RE = re.compile(r"(?:^|;)\s*color\s*:\s*([^;]+)", re.I)
 _BG_RE = re.compile(r"background(?:-color)?\s*:\s*([^;]+)", re.I)

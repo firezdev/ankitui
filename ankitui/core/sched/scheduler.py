@@ -16,7 +16,14 @@ from ..models import CARD_COLUMNS, Card, Note
 from ..search import escape_search_value, filtered_order_sql
 from ..utils import int_time
 from .fuzz import fuzz_factor_for_seed, fuzz_seed, learning_ivl_with_fuzz
-from .queue import BuryMode, CardQueues, Counts, QueueBuilder, RemainingLimits, remaining_limits
+from .queue import (
+    BuryMode,
+    CardQueues,
+    Counts,
+    QueueBuilder,
+    RemainingLimits,
+    remaining_limits
+)
 from .states import (
     CardState,
     IntervalKind,
@@ -30,7 +37,7 @@ from .states import (
     StateContext,
     f32,
     is_leeched,
-    new_position_of,
+    new_position_of
 )
 from .steps import LearningSteps
 
@@ -124,7 +131,7 @@ class Scheduler:
                 f"UPDATE cards SET queue = (CASE WHEN type IN ({consts.CARD_TYPE_LRN},{consts.CARD_TYPE_RELEARNING}) "
                 f"THEN (CASE WHEN due > 1000000000 THEN {consts.QUEUE_LRN} ELSE {consts.QUEUE_DAY_LRN} END) "
                 f"ELSE type END), mod = ?, usn = ? WHERE queue IN ({consts.QUEUE_SCHED_BURIED},{consts.QUEUE_USER_BURIED})",
-                (int_time(), self.col.usn()),
+                (int_time(), self.col.usn())
             )
             self.col.conf["lastUnburied"] = today
             self.col.save()
@@ -138,7 +145,8 @@ class Scheduler:
         timing = self.col.timing_today()
         did = self.col.current_deck_id()
         if self._queues is not None and (
-            self._queues.current_day != timing.days_elapsed or self._queues.deck_id != did
+            self._queues.current_day != timing.days_elapsed
+            or self._queues.deck_id != did
         ):
             if self._queues.current_day != timing.days_elapsed:
                 self.undo_stack.clear()
@@ -191,7 +199,7 @@ class Scheduler:
             f"sum(queue = {consts.QUEUE_DAY_LRN} AND due <= :day), "
             f"sum((queue = {consts.QUEUE_LRN} AND due < :learn) OR (queue = {consts.QUEUE_PREVIEW} AND due <= :learn)) "
             "FROM cards GROUP BY did",
-            {"day": today, "learn": learn_cutoff},
+            {"day": today, "learn": learn_cutoff}
         ):
             counts[did] = (new or 0, rev or 0, interday or 0, intraday or 0)
         ignore = bool(col.conf.get("newCardsIgnoreReviewLimit", False))
@@ -206,7 +214,7 @@ class Scheduler:
                 full_name=name,
                 depth=len(parts) - 1,
                 filtered=bool(deck["dyn"]),
-                collapsed=bool(deck.get("collapsed", False)),
+                collapsed=bool(deck.get("collapsed", False))
             )
             by_name[name] = node
             parent = by_name.get("::".join(parts[:-1])) if len(parts) > 1 else None
@@ -238,7 +246,9 @@ class Scheduler:
             node.new, node.review, node.learn = new, rev, intraday + interday
             return [new, rev, interday, intraday]
 
-        start_limits = RemainingLimits() if col.conf.get("applyAllParentLimits") else None
+        start_limits = (
+            RemainingLimits() if col.conf.get("applyAllParentLimits") else None
+        )
         for root in roots:
             apply(root, start_limits)
         # Like Anki, hide an empty Default deck when other decks exist.
@@ -246,14 +256,20 @@ class Scheduler:
             roots = [
                 r
                 for r in roots
-                if not (r.did == consts.DEFAULT_DECK_ID and not r.children and not self.col.deck_has_cards(r.did))
+                if not (
+                    r.did == consts.DEFAULT_DECK_ID
+                    and not r.children
+                    and not self.col.deck_has_cards(r.did)
+                )
             ]
         return roots
 
     # ---------------------------------------------------------- card states
 
     def _home_deck(self, card: Card) -> dict:
-        return self.col.get_deck(card.odid or card.did) or self.col.get_deck(consts.DEFAULT_DECK_ID)
+        return self.col.get_deck(card.odid or card.did) or self.col.get_deck(
+            consts.DEFAULT_DECK_ID
+        )
 
     def _state_context(self, card: Card, deck: dict, conf: dict) -> StateContext:
         seed = fuzz_seed(card.id, card.reps) if self.fuzz_enabled else None
@@ -275,42 +291,59 @@ class Scheduler:
             in_filtered_deck=bool(deck["dyn"]),
             preview_again=int(deck.get("previewAgainSecs", 60)) if deck["dyn"] else 0,
             preview_hard=int(deck.get("previewHardSecs", 600)) if deck["dyn"] else 0,
-            preview_good=int(deck.get("previewGoodSecs", 0)) if deck["dyn"] else 0,
+            preview_good=int(deck.get("previewGoodSecs", 0)) if deck["dyn"] else 0
         )
 
-    def current_card_state(self, card: Card, deck: dict, conf: dict, today: int) -> CardState:
+    def current_card_state(
+        self, card: Card, deck: dict, conf: dict, today: int
+    ) -> CardState:
         if deck["dyn"]:
             due = card.odue if card.odue != 0 else card.due
         elif card.type == consts.CARD_TYPE_REV:
             due = min(card.due, today)
         else:
             due = card.due
-        ease = f32(card.factor / 1000.0) if card.factor else f32(sched_params(conf)["initial_ease"])
+        ease = (
+            f32(card.factor / 1000.0)
+            if card.factor
+            else f32(sched_params(conf)["initial_ease"])
+        )
         normal: CardState
         if card.type == consts.CARD_TYPE_NEW:
             normal = NewState(position=max(due, 0))
         elif card.type == consts.CARD_TYPE_LRN:
             steps = LearningSteps(sched_params(conf)["learn_steps"])
-            normal = LearnState(remaining_steps=card.left, scheduled_secs=steps.current_delay_secs(card.left))
+            normal = LearnState(
+                remaining_steps=card.left,
+                scheduled_secs=steps.current_delay_secs(card.left)
+            )
         elif card.type == consts.CARD_TYPE_REV:
             normal = ReviewState(
                 scheduled_days=card.ivl,
                 elapsed_days=max(card.ivl - (due - today), 0),
                 ease_factor=ease,
-                lapses=card.lapses,
+                lapses=card.lapses
             )
         else:
             steps = LearningSteps(sched_params(conf)["relearn_steps"])
             normal = RelearnState(
-                learning=LearnState(remaining_steps=card.left, scheduled_secs=steps.current_delay_secs(card.left)),
-                review=ReviewState(
-                    scheduled_days=card.ivl, elapsed_days=card.ivl, ease_factor=ease, lapses=card.lapses
+                learning=LearnState(
+                    remaining_steps=card.left,
+                    scheduled_secs=steps.current_delay_secs(card.left)
                 ),
+                review=ReviewState(
+                    scheduled_days=card.ivl,
+                    elapsed_days=card.ivl,
+                    ease_factor=ease,
+                    lapses=card.lapses
+                )
             )
         if deck["dyn"]:
             if deck.get("resched", True):
                 return ReschedulingFilterState(original_state=normal)
-            return PreviewState(scheduled_secs=int(deck.get("previewAgainSecs", 60)), finished=False)
+            return PreviewState(
+                scheduled_secs=int(deck.get("previewAgainSecs", 60)), finished=False
+            )
         return normal
 
     def scheduling_states(self, card: Card) -> SchedulingStates:
@@ -332,7 +365,9 @@ class Scheduler:
 
     # ------------------------------------------------------------- answering
 
-    def answer_card(self, card: Card, states: SchedulingStates, ease: int, taken_ms: int = 0) -> None:
+    def answer_card(
+        self, card: Card, states: SchedulingStates, ease: int, taken_ms: int = 0
+    ) -> None:
         col = self.col
         card = col.get_card(card.id)
         original = card.copy()
@@ -349,13 +384,22 @@ class Scheduler:
         undo = UndoEntry(name="Answer Card", card_to_show=card.id)
         undo.cards.append(original)
         affected_decks = [card.did] + col.parent_ids(card.did)
-        undo.decks = {str(d): json.loads(json.dumps(col.decks[str(d)])) for d in affected_decks}
+        undo.decks = {
+            str(d): json.loads(json.dumps(col.decks[str(d)])) for d in affected_decks
+        }
 
-        revlog_ease_factor = self._apply_study_state(card, current, nxt, timing, now, seed, secs_until_rollover)
-        if is_leeched(nxt) and sched_params(conf)["leech_action"] == consts.LEECH_SUSPEND:
+        revlog_ease_factor = self._apply_study_state(
+            card, current, nxt, timing, now, seed, secs_until_rollover
+        )
+        if (
+            is_leeched(nxt)
+            and sched_params(conf)["leech_action"] == consts.LEECH_SUSPEND
+        ):
             card.queue = consts.QUEUE_SUSPENDED
 
-        taken_ms = min(int(taken_ms), sched_params(conf)["cap_answer_time_to_secs"] * 1000)
+        taken_ms = min(
+            int(taken_ms), sched_params(conf)["cap_answer_time_to_secs"] * 1000
+        )
         revlog_id = col._next_id("revlog", int(time.time() * 1000))
         col.db.execute(
             "INSERT INTO revlog VALUES (?,?,?,?,?,?,?,?,?)",
@@ -364,16 +408,22 @@ class Scheduler:
                 card.id,
                 col.usn(),
                 ease,
-                nxt.interval_kind().maybe_as_days(secs_until_rollover).as_revlog_interval(),
-                current.interval_kind().maybe_as_days(secs_until_rollover).as_revlog_interval(),
+                nxt.interval_kind()
+                .maybe_as_days(secs_until_rollover)
+                .as_revlog_interval(),
+                current.interval_kind()
+                .maybe_as_days(secs_until_rollover)
+                .as_revlog_interval(),
                 int(round(revlog_ease_factor * 1000)),
                 taken_ms,
-                current.revlog_kind(),
-            ),
+                current.revlog_kind()
+            )
         )
         undo.revlog_ids.append(revlog_id)
 
-        self._update_deck_stats(original.did, original.queue, taken_ms, timing.days_elapsed)
+        self._update_deck_stats(
+            original.did, original.queue, taken_ms, timing.days_elapsed
+        )
         buried = self._maybe_bury_siblings(original, conf, undo)
         col.update_card(card)
         if is_leeched(nxt):
@@ -395,7 +445,9 @@ class Scheduler:
                 self._queues.maybe_requeue_learning_card(card, timing.next_day_at)
             self._queues.update_learning_cutoff_and_count()
 
-    def _apply_study_state(self, card, current, nxt, timing, now, seed, secs_until_rollover) -> float:
+    def _apply_study_state(
+        self, card, current, nxt, timing, now, seed, secs_until_rollover
+    ) -> float:
         if isinstance(nxt, (PreviewState, ReschedulingFilterState)):
             if not card.odid:
                 raise ValueError("card answering can't transition into filtered state")
@@ -406,7 +458,15 @@ class Scheduler:
                 card.queue = consts.QUEUE_PREVIEW
                 card.due = now + learning_ivl_with_fuzz(seed, nxt.scheduled_secs)
                 return 0.0
-            factor = self._apply_normal_state(card, current, nxt.original_state, timing, now, seed, secs_until_rollover)
+            factor = self._apply_normal_state(
+                card,
+                current,
+                nxt.original_state,
+                timing,
+                now,
+                seed,
+                secs_until_rollover
+            )
             card.odue = card.due
             return factor
         if isinstance(current, PreviewState):
@@ -415,9 +475,13 @@ class Scheduler:
             card.did = card.odid
             card.odid = 0
             card.odue = 0
-        return self._apply_normal_state(card, current, nxt, timing, now, seed, secs_until_rollover)
+        return self._apply_normal_state(
+            card, current, nxt, timing, now, seed, secs_until_rollover
+        )
 
-    def _apply_normal_state(self, card, current, nxt, timing, now, seed, secs_until_rollover) -> float:
+    def _apply_normal_state(
+        self, card, current, nxt, timing, now, seed, secs_until_rollover
+    ) -> float:
         card.reps += 1
         position = new_position_of(current)
         if isinstance(nxt, NewState):
@@ -430,7 +494,9 @@ class Scheduler:
         if isinstance(nxt, LearnState):
             card.left = nxt.remaining_steps
             card.type = consts.CARD_TYPE_LRN
-            self._set_learning_due(card, nxt.interval_kind(), timing, now, seed, secs_until_rollover)
+            self._set_learning_due(
+                card, nxt.interval_kind(), timing, now, seed, secs_until_rollover
+            )
             return 0.0
         if isinstance(nxt, ReviewState):
             card.queue = consts.QUEUE_REV
@@ -447,10 +513,14 @@ class Scheduler:
         card.type = consts.CARD_TYPE_RELEARNING
         card.lapses = nxt.review.lapses
         card.factor = int(round(nxt.review.ease_factor * 1000))
-        self._set_learning_due(card, nxt.interval_kind(), timing, now, seed, secs_until_rollover)
+        self._set_learning_due(
+            card, nxt.interval_kind(), timing, now, seed, secs_until_rollover
+        )
         return nxt.review.ease_factor
 
-    def _set_learning_due(self, card, interval: IntervalKind, timing, now, seed, secs_until_rollover) -> None:
+    def _set_learning_due(
+        self, card, interval: IntervalKind, timing, now, seed, secs_until_rollover
+    ) -> None:
         interval = interval.maybe_as_days(secs_until_rollover)
         if interval.is_days:
             card.queue = consts.QUEUE_DAY_LRN
@@ -459,12 +529,18 @@ class Scheduler:
             card.queue = consts.QUEUE_LRN
             card.due = now + learning_ivl_with_fuzz(seed, interval.secs)
 
-    def _update_deck_stats(self, did: int, from_queue: int, taken_ms: int, today: int) -> None:
+    def _update_deck_stats(
+        self, did: int, from_queue: int, taken_ms: int, today: int
+    ) -> None:
         new_delta = 1 if from_queue == consts.QUEUE_NEW else 0
         rev_delta = 1 if from_queue in (consts.QUEUE_REV, consts.QUEUE_DAY_LRN) else 0
         for d in [did] + self.col.parent_ids(did):
             deck = self.col.decks[str(d)]
-            for key, delta in (("newToday", new_delta), ("revToday", rev_delta), ("timeToday", taken_ms)):
+            for key, delta in (
+                ("newToday", new_delta),
+                ("revToday", rev_delta),
+                ("timeToday", taken_ms)
+            ):
                 day, count = deck.get(key, [0, 0])
                 if day != today:
                     count = 0
@@ -474,11 +550,15 @@ class Scheduler:
             deck["mod"] = int_time()
             deck["usn"] = self.col.usn()
 
-    def _maybe_bury_siblings(self, card: Card, conf: dict, undo: UndoEntry) -> list[int]:
+    def _maybe_bury_siblings(
+        self, card: Card, conf: dict, undo: UndoEntry
+    ) -> list[int]:
         mode = BuryMode.from_config(conf)
         if not mode.any():
             return []
-        mode.bury_interday_learning &= _gather_ord(card.queue) <= _gather_ord(consts.QUEUE_DAY_LRN)
+        mode.bury_interday_learning &= _gather_ord(card.queue) <= _gather_ord(
+            consts.QUEUE_DAY_LRN
+        )
         mode.bury_reviews &= _gather_ord(card.queue) <= _gather_ord(consts.QUEUE_REV)
         conds = []
         if mode.bury_new:
@@ -491,7 +571,7 @@ class Scheduler:
             return []
         rows = self.col.db.execute(
             f"SELECT {CARD_COLUMNS} FROM cards WHERE nid = ? AND id != ? AND ({' OR '.join(conds)})",
-            (card.nid, card.id),
+            (card.nid, card.id)
         ).fetchall()
         ids = []
         for row in rows:
@@ -587,9 +667,14 @@ class Scheduler:
         queues = {
             "all": f"{consts.QUEUE_SCHED_BURIED},{consts.QUEUE_USER_BURIED}",
             "sched": str(consts.QUEUE_SCHED_BURIED),
-            "user": str(consts.QUEUE_USER_BURIED),
+            "user": str(consts.QUEUE_USER_BURIED)
         }[mode]
-        cids = [r[0] for r in self.col.db.execute(f"SELECT id FROM cards WHERE did IN ({ids}) AND queue IN ({queues})")]
+        cids = [
+            r[0]
+            for r in self.col.db.execute(
+                f"SELECT id FROM cards WHERE did IN ({ids}) AND queue IN ({queues})"
+            )
+        ]
         self.unsuspend_or_unbury(cids)
 
     def forget_cards(self, cids: list[int], reset_counts: bool = False) -> None:
@@ -622,7 +707,9 @@ class Scheduler:
             if card.odid:
                 _remove_from_filtered_deck_restoring_queue(card)
             if card.type != consts.CARD_TYPE_REV:
-                card.factor = card.factor or int(self.col.config_for_deck(card.did)["new"]["initialFactor"])
+                card.factor = card.factor or int(
+                    self.col.config_for_deck(card.did)["new"]["initialFactor"]
+                )
             card.type = consts.CARD_TYPE_REV
             card.queue = consts.QUEUE_REV
             card.due = today + days
@@ -641,30 +728,35 @@ class Scheduler:
         timing = self.col.timing_today()
         row = self.col.db.execute(
             f"SELECT count(), min(due) FROM cards WHERE did IN ({ids}) AND queue = ? AND due < ?",
-            (consts.QUEUE_LRN, timing.next_day_at),
+            (consts.QUEUE_LRN, timing.next_day_at)
         ).fetchone()
         learn, next_due = row
         sched = self.col.db.execute(
-            f"SELECT 1 FROM cards WHERE did IN ({ids}) AND queue = ? LIMIT 1", (consts.QUEUE_SCHED_BURIED,)
+            f"SELECT 1 FROM cards WHERE did IN ({ids}) AND queue = ? LIMIT 1",
+            (consts.QUEUE_SCHED_BURIED,)
         ).fetchone()
         user = self.col.db.execute(
-            f"SELECT 1 FROM cards WHERE did IN ({ids}) AND queue = ? LIMIT 1", (consts.QUEUE_USER_BURIED,)
+            f"SELECT 1 FROM cards WHERE did IN ({ids}) AND queue = ? LIMIT 1",
+            (consts.QUEUE_USER_BURIED,)
         ).fetchone()
         new_rem = self.col.db.execute(
-            f"SELECT 1 FROM cards WHERE did IN ({ids}) AND queue = ? LIMIT 1", (consts.QUEUE_NEW,)
+            f"SELECT 1 FROM cards WHERE did IN ({ids}) AND queue = ? LIMIT 1",
+            (consts.QUEUE_NEW,)
         ).fetchone()
         rev_rem = self.col.db.execute(
             f"SELECT 1 FROM cards WHERE did IN ({ids}) AND queue IN (2,3) AND due <= ? LIMIT 1",
-            (timing.days_elapsed,),
+            (timing.days_elapsed,)
         ).fetchone()
         return CongratsInfo(
             learn_remaining=learn,
-            secs_until_next_learn=max(next_due - int(time.time()), 0) if next_due else None,
+            secs_until_next_learn=max(next_due - int(time.time()), 0)
+            if next_due
+            else None,
             have_sched_buried=bool(sched),
             have_user_buried=bool(user),
             is_filtered=bool(self.col.get_deck(did)["dyn"]),
             new_remaining=bool(new_rem),
-            review_remaining=bool(rev_rem),
+            review_remaining=bool(rev_rem)
         )
 
     # ------------------------------------------------------- filtered decks
@@ -679,10 +771,14 @@ class Scheduler:
         count = 0
         for term in deck.get("terms", [])[:2]:
             search, limit, order = term[0], int(term[1]), int(term[2])
-            query = f"({search}) -is:suspended -is:buried -deck:filtered" if search.strip() else (
-                "-is:suspended -is:buried -deck:filtered"
+            query = (
+                f"({search}) -is:suspended -is:buried -deck:filtered"
+                if search.strip()
+                else ("-is:suspended -is:buried -deck:filtered")
             )
-            order_sql = filtered_order_sql(order, timing.days_elapsed, timing.next_day_at)
+            order_sql = filtered_order_sql(
+                order, timing.days_elapsed, timing.next_day_at
+            )
             cids = self.col.find_cards(query, order_sql)[:limit]
             for cid in cids:
                 card = self.col.get_card(cid)
@@ -703,7 +799,9 @@ class Scheduler:
         return count
 
     def empty_filtered_deck(self, did: int, save: bool = True) -> None:
-        rows = self.col.db.execute(f"SELECT {CARD_COLUMNS} FROM cards WHERE did = ?", (did,)).fetchall()
+        rows = self.col.db.execute(
+            f"SELECT {CARD_COLUMNS} FROM cards WHERE did = ?", (did,)
+        ).fetchall()
         for row in rows:
             card = Card.from_row(row)
             _remove_from_filtered_deck_restoring_queue(card)
@@ -721,7 +819,7 @@ class Scheduler:
         resched: bool = True,
         search2: tuple[str, int, int] | None = None,
         preview_secs: tuple[int, int, int] = (60, 600, 0),
-        existing_id: int | None = None,
+        existing_id: int | None = None
     ) -> tuple[int, int]:
         """Create (or update) and build a filtered deck. Returns (deck id, card count)."""
         if existing_id is None:
@@ -738,7 +836,9 @@ class Scheduler:
             terms.append([search2[0], int(search2[1]), int(search2[2])])
         deck["terms"] = terms
         deck["resched"] = bool(resched)
-        deck["previewAgainSecs"], deck["previewHardSecs"], deck["previewGoodSecs"] = preview_secs
+        deck["previewAgainSecs"], deck["previewHardSecs"], deck["previewGoodSecs"] = (
+            preview_secs
+        )
         self.col.save_deck(deck)
         count = self.rebuild_filtered_deck(did)
         if count == 0 and created:
@@ -757,17 +857,19 @@ class Scheduler:
             "extend_review": int(deck.get("extendRev", 50) or 50),
             "available_new": own[0],
             "available_review": own[1],
-            "today": q_today,
+            "today": q_today
         }
 
     def deck_counts_uncapped(self, did: int) -> tuple[int, int]:
         ids = ",".join(str(d) for d in self.col.child_ids(did, include_self=True))
         today = self.col.today
         new = self.col.db.execute(
-            f"SELECT count() FROM cards WHERE did IN ({ids}) AND queue = ?", (consts.QUEUE_NEW,)
+            f"SELECT count() FROM cards WHERE did IN ({ids}) AND queue = ?",
+            (consts.QUEUE_NEW,)
         ).fetchone()[0]
         rev = self.col.db.execute(
-            f"SELECT count() FROM cards WHERE did IN ({ids}) AND queue IN (2,3) AND due <= ?", (today,)
+            f"SELECT count() FROM cards WHERE did IN ({ids}) AND queue IN (2,3) AND due <= ?",
+            (today,)
         ).fetchone()[0]
         return new, rev
 
@@ -800,7 +902,7 @@ class Scheduler:
         value: int,
         cram_kind: str = CRAM_NEW,
         tags_include: list[str] | None = None,
-        tags_exclude: list[str] | None = None,
+        tags_exclude: list[str] | None = None
     ) -> int | None:
         """Port of custom_study_inner(). Returns the filtered deck id, if one was built."""
         deck = self.col.get_deck(did)
@@ -812,17 +914,32 @@ class Scheduler:
             return None
         deck_term = f'deck:"{escape_search_value(deck["name"])}"'
         if option == "forgot":
-            search, resched, order, limit = f"rated:{value}:1 {deck_term}", False, consts.DYN_RANDOM, 99_999
+            search, resched, order, limit = (
+                f"rated:{value}:1 {deck_term}",
+                False,
+                consts.DYN_RANDOM,
+                99_999
+            )
         elif option == "ahead":
-            search, resched, order, limit = f"prop:due<={value} {deck_term}", True, consts.DYN_DUE, 99_999
+            search, resched, order, limit = (
+                f"prop:due<={value} {deck_term}",
+                True,
+                consts.DYN_DUE,
+                99_999
+            )
         elif option == "preview":
-            search, resched, order, limit = f"is:new added:{value} {deck_term}", False, consts.DYN_ADDED, 99_999
+            search, resched, order, limit = (
+                f"is:new added:{value} {deck_term}",
+                False,
+                consts.DYN_ADDED,
+                99_999
+            )
         elif option == "cram":
             state, resched, order = {
                 CRAM_NEW: ("is:new", True, consts.DYN_ADDED),
                 CRAM_DUE: ("is:due", True, consts.DYN_DUE),
                 CRAM_REVIEW: ("-is:new", True, consts.DYN_RANDOM),
-                CRAM_ALL: ("", False, consts.DYN_RANDOM),
+                CRAM_ALL: ("", False, consts.DYN_RANDOM)
             }[cram_kind]
             parts = [p for p in (state, deck_term) if p]
             inc = [f'tag:"{escape_search_value(t)}"' for t in (tags_include or [])]
@@ -842,9 +959,17 @@ class Scheduler:
                 "Rename the existing 'Custom Study Session' deck first, as it is not a filtered deck."
             )
         if existing is not None and existing == did:
-            raise CustomStudyError("Custom study can't be started from the custom study deck itself.")
+            raise CustomStudyError(
+                "Custom study can't be started from the custom study deck itself."
+            )
         new_did, count = self.create_filtered_deck(
-            name, search, limit, order, resched, preview_secs=(60, 600, 0), existing_id=existing
+            name,
+            search,
+            limit,
+            order,
+            resched,
+            preview_secs=(60, 600, 0),
+            existing_id=existing
         )
         if count == 0:
             raise CustomStudyError("No cards matched the criteria you provided.")
@@ -854,7 +979,9 @@ class Scheduler:
 
 def _restore_queue_from_type(card: Card) -> None:
     if card.type in (consts.CARD_TYPE_LRN, consts.CARD_TYPE_RELEARNING):
-        card.queue = consts.QUEUE_LRN if card.due > 1_000_000_000 else consts.QUEUE_DAY_LRN
+        card.queue = (
+            consts.QUEUE_LRN if card.due > 1_000_000_000 else consts.QUEUE_DAY_LRN
+        )
     elif card.type == consts.CARD_TYPE_NEW:
         card.queue = consts.QUEUE_NEW
     else:
@@ -934,7 +1061,14 @@ def answer_button_time_collapsible(secs: int, collapse_secs: int) -> str:
 
 def time_span(secs: float) -> str:
     unit, size = _natural_unit(secs)
-    names = {"s": "second", "m": "minute", "h": "hour", "d": "day", "mo": "month", "y": "year"}
+    names = {
+        "s": "second",
+        "m": "minute",
+        "h": "hour",
+        "d": "day",
+        "mo": "month",
+        "y": "year"
+    }
     amount = secs / size
     amount = float(round(amount)) if unit in ("s", "d") else round(amount * 10) / 10
     label = names[unit] + ("" if amount == 1 else "s")

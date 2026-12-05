@@ -24,7 +24,7 @@ ENGINE_BUILTIN = "builtin"
 class SettingsScreen(Screen):
     BINDINGS = [
         Binding("escape", "close", "Back"),
-        Binding("y", "sync", "Sync"),
+        Binding("y", "sync", "Sync")
     ]
 
     @property
@@ -51,10 +51,15 @@ class SettingsScreen(Screen):
             with Horizontal(classes="opt-row"):
                 yield Label("Sync engine")
                 yield Select(
-                    [("Anki library (when installed)", ENGINE_AUTO), ("Built-in client", ENGINE_BUILTIN)],
+                    [
+                        ("Anki library (when installed)", ENGINE_AUTO),
+                        ("Built-in client", ENGINE_BUILTIN)
+                    ],
                     allow_blank=False,
-                    value=ENGINE_BUILTIN if settings.get("sync_backend") == ENGINE_BUILTIN else ENGINE_AUTO,
-                    id="sync-engine",
+                    value=ENGINE_BUILTIN
+                    if settings.get("sync_backend") == ENGINE_BUILTIN
+                    else ENGINE_AUTO,
+                    id="sync-engine"
                 )
             yield Static("", id="engine-help", classes="opt-help")
 
@@ -68,7 +73,7 @@ class SettingsScreen(Screen):
                     [(name, name) for name in sorted(self.app.available_themes)],
                     allow_blank=False,
                     value=self.app.theme,
-                    id="theme",
+                    id="theme"
                 )
             with Horizontal(classes="opt-row"):
                 yield Label("Card images")
@@ -76,21 +81,31 @@ class SettingsScreen(Screen):
                     [(label, mode) for mode, label in IMAGE_MODES.items()],
                     allow_blank=False,
                     value=settings.get("images", DEFAULT_IMAGE_MODE),
-                    id="images",
+                    id="images"
                 )
             yield Static(self._images_help(), classes="opt-help", id="images-help")
 
             yield Label(icon("study") + "Studying", classes="opt-section")
-            yield Static("These options apply to all decks and are synced with the collection.", classes="opt-help")
+            yield Static(
+                "These options apply to all decks and are synced with the collection.",
+                classes="opt-help"
+            )
             with Horizontal(classes="opt-row"):
                 yield Label("Next day starts at (hour)")
                 yield Input(str(conf.get("rollover", 4)), type="integer", id="rollover")
             with Horizontal(classes="opt-row"):
                 yield Label("Learn ahead limit (minutes)")
-                yield Input(str(int(conf.get("collapseTime", 1200)) // 60), type="integer", id="learn-ahead")
+                yield Input(
+                    str(int(conf.get("collapseTime", 1200)) // 60),
+                    type="integer",
+                    id="learn-ahead"
+                )
             with Horizontal(classes="opt-row"):
                 yield Label("New cards ignore review limit")
-                yield Switch(bool(conf.get("newCardsIgnoreReviewLimit")), id="ignore-review-limit")
+                yield Switch(
+                    bool(conf.get("newCardsIgnoreReviewLimit")),
+                    id="ignore-review-limit"
+                )
             with Horizontal(classes="opt-row"):
                 yield Label("Apply limits of all parent decks")
                 yield Switch(bool(conf.get("applyAllParentLimits")), id="parent-limits")
@@ -131,12 +146,17 @@ class SettingsScreen(Screen):
             server = auth.get("endpoint") or DEFAULT_ENDPOINT
             status.append(f"\n{icon('sync')}Server: {server}", style="dim")
             if needs_sync(self.col):
-                status.append("\nThere are changes that have not been synced yet.", style="yellow")
+                status.append(
+                    "\nThere are changes that have not been synced yet.", style="yellow"
+                )
             else:
                 status.append("\nEverything is synced.", style="green")
         else:
-            status.append("Not logged in. Log in with your AnkiWeb account, or a self-hosted sync server, "
-                          "to sync with Anki desktop, AnkiDroid and AnkiMobile.", style="dim")
+            status.append(
+                "Not logged in. Log in with your AnkiWeb account, or a self-hosted sync server, "
+                "to sync with Anki desktop, AnkiDroid and AnkiMobile.",
+                style="dim"
+            )
         self.query_one("#account-status", Static).update(status)
         self.query_one("#login", Button).display = auth is None
         self.query_one("#logout", Button).display = auth is not None
@@ -145,15 +165,21 @@ class SettingsScreen(Screen):
         self.query_one("#sync-now", Button).label = icon("sync") + "Sync Now"
 
         if ankilib_sync.available():
-            engine_help = "The anki package is installed: AnkiWeb sees a regular Anki client."
+            engine_help = (
+                "The anki package is installed: AnkiWeb sees a regular Anki client."
+            )
         else:
-            engine_help = ("The anki package is not installed, so the built-in client is used. "
-                           "AnkiWeb rejects it; install ankitui[ankiweb] or use a self-hosted server.")
+            engine_help = (
+                "The anki package is not installed, so the built-in client is used. "
+                "AnkiWeb rejects it; install ankitui[ankiweb] or use a self-hosted server."
+            )
         self.query_one("#engine-help", Static).update(engine_help)
 
         info = Text()
         info.append(f"{self.col.path}\n")
-        info.append(f"{self.col.card_count()} cards, {self.col.note_count()} notes, {len(self.col.decks)} decks")
+        info.append(
+            f"{self.col.card_count()} cards, {self.col.note_count()} notes, {len(self.col.decks)} decks"
+        )
         self.query_one("#collection-info", Static).update(info)
 
     # ------------------------------------------------------------ account
@@ -182,9 +208,9 @@ class SettingsScreen(Screen):
                 f"Log out of {auth.get('username') or 'your account'}? "
                 "Unsynced changes stay in this collection and are sent at the next sync after you log in again.",
                 yes="Log Out",
-                danger=True,
+                danger=True
             ),
-            done,
+            done
         )
 
     @on(Button.Pressed, "#sync-now")
@@ -225,7 +251,9 @@ class SettingsScreen(Screen):
 
     @on(Select.Changed, "#images")
     def _images(self, event: Select.Changed) -> None:
-        if event.value is Select.NULL or event.value == self.app.settings.get("images", DEFAULT_IMAGE_MODE):
+        if event.value is Select.NULL or event.value == self.app.settings.get(
+            "images", DEFAULT_IMAGE_MODE
+        ):
             return
         self._store("images", event.value)
         self.app.refresh_all_screens()
@@ -234,7 +262,7 @@ class SettingsScreen(Screen):
     def _images_help() -> str:
         if not load_image_support():
             return "Install textual-image (pip install textual-image) to show pictures on cards."
-        return ("Hallfcell and unicode supported everywhere; sixel works in majority modern terminals; TGP is only for Kitty")
+        return "Hallfcell and unicode supported everywhere; sixel works in majority modern terminals; TGP is only for Kitty"
 
     # ----------------------------------------------------------- studying
 
@@ -248,17 +276,26 @@ class SettingsScreen(Screen):
 
     @on(Input.Changed, "#rollover")
     def _rollover(self, event: Input.Changed) -> None:
-        value = self._int(event, 0, 23, "The next day must start between hour 0 and 23.")
+        value = self._int(
+            event, 0, 23, "The next day must start between hour 0 and 23."
+        )
         if value is not None:
             self._store_conf("rollover", value, 4)
 
     @on(Input.Changed, "#learn-ahead")
     def _learn_ahead(self, event: Input.Changed) -> None:
-        value = self._int(event, 0, 24 * 60, "The learn ahead limit must be between 0 and 1440 minutes.")
+        value = self._int(
+            event,
+            0,
+            24 * 60,
+            "The learn ahead limit must be between 0 and 1440 minutes."
+        )
         if value is not None:
             self._store_conf("collapseTime", value * 60, 1200)
 
-    def _int(self, event: Input.Changed, low: int, high: int, message: str) -> int | None:
+    def _int(
+        self, event: Input.Changed, low: int, high: int, message: str
+    ) -> int | None:
         error = self.query_one("#study-error", Static)
         try:
             value = int(event.value)
@@ -310,7 +347,7 @@ class SettingsScreen(Screen):
                 "About",
                 f"AnkiTUI {__version__}\n\nA terminal client for Anki collections.\n"
                 f"Collection: {self.col.path}\n\nThe scheduler is a port of the Anki/AnkiDroid "
-                "v3 (SM-2) scheduler. Collections are stored in Anki's schema 11 format.",
+                "v3 (SM-2) scheduler. Collections are stored in Anki's schema 11 format."
             )
         )
 

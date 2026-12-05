@@ -38,7 +38,8 @@ SYNC_VERSION = 11
 CHUNK_SIZE = 250
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024 * 3
 CLIENT_VERSION = os.environ.get(
-    "ANKITUI_SYNC_CLIENT_VERSION", f"ankitui,{__version__} (ankitui),{platform.system().lower() or 'linux'}"
+    "ANKITUI_SYNC_CLIENT_VERSION",
+    f"ankitui,{__version__} (ankitui),{platform.system().lower() or 'linux'}"
 )
 CLIENT_VERSION_SHORT = f"{__version__},ankitui,{platform.system().lower() or 'linux'}"
 
@@ -60,11 +61,15 @@ class _Redirect(Exception):
 
 
 def _session_key() -> str:
-    return "".join(random.choice(string.ascii_letters + string.digits) for _ in range(8))
+    return "".join(
+        random.choice(string.ascii_letters + string.digits) for _ in range(8)
+    )
 
 
 class HttpSyncClient:
-    def __init__(self, hkey: str = "", endpoint: str | None = None, timeout: float = 60.0):
+    def __init__(
+        self, hkey: str = "", endpoint: str | None = None, timeout: float = 60.0
+    ):
         self.hkey = hkey
         self.endpoint = endpoint or DEFAULT_ENDPOINT
         if not self.endpoint.endswith("/"):
@@ -75,20 +80,33 @@ class HttpSyncClient:
     def _url(self, method: str) -> str:
         return urllib.parse.urljoin(self.endpoint, method)
 
-    def request(self, method: str, payload: bytes, timeout: float | None = None) -> bytes:
+    def request(
+        self, method: str, payload: bytes, timeout: float | None = None
+    ) -> bytes:
         """POST a zstd-compressed payload to e.g. 'sync/meta' and return the decoded body."""
-        header = json.dumps({"v": SYNC_VERSION, "k": self.hkey, "c": CLIENT_VERSION_SHORT, "s": self.skey})
+        header = json.dumps(
+            {
+                "v": SYNC_VERSION,
+                "k": self.hkey,
+                "c": CLIENT_VERSION_SHORT,
+                "s": self.skey
+            }
+        )
         req = urllib.request.Request(
             self._url(method),
             data=zstandard.ZstdCompressor().compress(payload),
             method="POST",
-            headers={"anki-sync": header, "Content-Type": "application/octet-stream"},
+            headers={"anki-sync": header, "Content-Type": "application/octet-stream"}
         )
         try:
             with urllib.request.urlopen(req, timeout=timeout or self.timeout) as resp:
                 data = resp.read()
                 if resp.headers.get("anki-original-size") is not None:
-                    data = zstandard.ZstdDecompressor().stream_reader(io.BytesIO(data)).read()
+                    data = (
+                        zstandard.ZstdDecompressor()
+                        .stream_reader(io.BytesIO(data))
+                        .read()
+                    )
                 return data
         except urllib.error.HTTPError as err:
             body = err.read().decode("utf-8", errors="replace").strip()
@@ -97,7 +115,9 @@ class HttpSyncClient:
                 if location:
                     raise _Redirect(location) from err
             if err.code == 403:
-                raise SyncError(body or "Authentication failed. Please log in again.", "auth") from err
+                raise SyncError(
+                    body or "Authentication failed. Please log in again.", "auth"
+                ) from err
             message = f"Server error {err.code} on {method}: {body or err.reason}"
             if err.code == 400 and "ankiweb.net" in self.endpoint:
                 message += (
@@ -131,7 +151,9 @@ def login(username: str, password: str, endpoint: str | None = None) -> str:
         resp = client.json("sync/hostKey", {"u": username, "p": password})
     except SyncError as err:
         if err.kind == "auth":
-            raise SyncError("AnkiWeb ID or password was incorrect; please try again.", "auth") from err
+            raise SyncError(
+                "AnkiWeb ID or password was incorrect; please try again.", "auth"
+            ) from err
         raise
     if not resp or "key" not in resp:
         raise SyncError("Unexpected response from the server.", "server")
@@ -171,7 +193,12 @@ class SyncResult:
 
 
 class CollectionSyncer:
-    def __init__(self, col: "Collection", client: HttpSyncClient, progress: Progress | None = None):
+    def __init__(
+        self,
+        col: "Collection",
+        client: HttpSyncClient,
+        progress: Progress | None = None
+    ):
         self.col = col
         self.client = client
         self.progress = progress or (lambda _msg: None)
@@ -195,7 +222,10 @@ class CollectionSyncer:
             for t in ("cards", "notes", "revlog", "graves")
         )
         pending = pending or any(
-            int(o.get("usn", 0)) == -1 for o in list(col.decks.values()) + list(col.models.values()) + list(col.dconf.values())
+            int(o.get("usn", 0)) == -1
+            for o in list(col.decks.values())
+            + list(col.models.values())
+            + list(col.dconf.values())
         )
         pending = pending or any(u == -1 for u in col.tags.values())
         if pending:
@@ -220,7 +250,7 @@ class CollectionSyncer:
             should_continue=bool(resp.get("cont", True)),
             host_number=int(resp.get("hostNum", 0)),
             empty=bool(resp.get("empty", False)),
-            media_usn=int(resp.get("media_usn", 0)),
+            media_usn=int(resp.get("media_usn", 0))
         )
         return meta, new_endpoint
 
@@ -229,16 +259,22 @@ class CollectionSyncer:
         local = self.local_meta()
         size = os.path.getsize(self.col.path)
         if "ankiweb" in self.client.endpoint and size > MAX_UPLOAD_BYTES:
-            raise SyncError("The collection is too large to sync with AnkiWeb.", "other")
+            raise SyncError(
+                "The collection is too large to sync with AnkiWeb.", "other"
+            )
         remote, new_endpoint = self.remote_meta()
         if not remote.should_continue:
-            raise SyncError(remote.message or "The server asked to stop syncing.", "server")
+            raise SyncError(
+                remote.message or "The server asked to stop syncing.", "server"
+            )
         if abs(remote.current_time - local.current_time) > 300:
             raise SyncError(
                 "Your computer's clock is not set to the correct time. Please fix the clock and try again.",
-                "clock",
+                "clock"
             )
-        result = SyncResult("no_changes", remote.message, new_endpoint, media_usn=remote.media_usn)
+        result = SyncResult(
+            "no_changes", remote.message, new_endpoint, media_usn=remote.media_usn
+        )
         result.local_empty, result.remote_empty = local.empty, remote.empty
         if remote.modified == local.modified:
             return result
@@ -294,9 +330,13 @@ class CollectionSyncer:
         col.usn_ = server_usn + 1
         col.save(bump_mod=False)
 
-    def _start_and_process_deletions(self, client_usn: int, server_usn: int, local_is_newer: bool) -> None:
+    def _start_and_process_deletions(
+        self, client_usn: int, server_usn: int, local_is_newer: bool
+    ) -> None:
         db = self.col.db
-        remote = self.client.json("sync/start", {"minUsn": client_usn, "lnewer": local_is_newer})
+        remote = self.client.json(
+            "sync/start", {"minUsn": client_usn, "lnewer": local_is_newer}
+        )
         local = {"cards": [], "notes": [], "decks": []}
         kinds = {0: "cards", 1: "notes", 2: "decks"}
         for oid, kind in db.execute("SELECT oid, type FROM graves WHERE usn = -1"):
@@ -326,7 +366,9 @@ class CollectionSyncer:
         for did in graves.get("decks", []):
             col.decks.pop(str(did), None)
             db.execute("INSERT INTO graves VALUES (?,?,?)", (usn, did, 2))
-        self.stats["received"] += sum(len(graves.get(k, [])) for k in ("notes", "cards", "decks"))
+        self.stats["received"] += sum(
+            len(graves.get(k, [])) for k in ("notes", "cards", "decks")
+        )
 
     def _process_unchunked_changes(self, server_usn: int, local_is_newer: bool) -> None:
         col = self.col
@@ -345,12 +387,17 @@ class CollectionSyncer:
         changes = {
             "models": pending(col.models),
             "decks": [pending(col.decks), pending(col.dconf)],
-            "tags": tags,
+            "tags": tags
         }
         if local_is_newer:
             changes["conf"] = col.conf
             changes["crt"] = col.crt
-        self.stats["sent"] += len(changes["models"]) + len(changes["decks"][0]) + len(changes["decks"][1]) + len(tags)
+        self.stats["sent"] += (
+            len(changes["models"])
+            + len(changes["decks"][0])
+            + len(changes["decks"][1])
+            + len(tags)
+        )
         remote = self.client.json("sync/applyChanges", {"changes": changes})
         self._apply_changes(remote, server_usn)
 
@@ -361,20 +408,29 @@ class CollectionSyncer:
             if existing is not None:
                 if int(existing.get("mod", 0)) > int(nt.get("mod", 0)):
                     continue
-                if len(existing["flds"]) != len(nt["flds"]) or len(existing["tmpls"]) != len(nt["tmpls"]):
-                    raise SyncError("A note type was changed in an incompatible way; a full sync is required.", "resync")
+                if len(existing["flds"]) != len(nt["flds"]) or len(
+                    existing["tmpls"]
+                ) != len(nt["tmpls"]):
+                    raise SyncError(
+                        "A note type was changed in an incompatible way; a full sync is required.",
+                        "resync"
+                    )
             self._ensure_unique_name(col.models, nt, latest_usn)
             col.models[str(nt["id"])] = nt
         decks, dconf = remote.get("decks") or [[], []]
         for deck in decks:
             existing = col.decks.get(str(deck["id"]))
-            if existing is not None and int(existing.get("mod", 0)) > int(deck.get("mod", 0)):
+            if existing is not None and int(existing.get("mod", 0)) > int(
+                deck.get("mod", 0)
+            ):
                 continue
             self._ensure_unique_name(col.decks, deck, latest_usn, separator="+")
             col.decks[str(deck["id"])] = deck
         for conf in dconf:
             existing = col.dconf.get(str(conf["id"]))
-            if existing is not None and int(existing.get("mod", 0)) > int(conf.get("mod", 0)):
+            if existing is not None and int(existing.get("mod", 0)) > int(
+                conf.get("mod", 0)
+            ):
                 continue
             col.dconf[str(conf["id"])] = conf
         known = {t.lower() for t in col.tags}
@@ -386,10 +442,17 @@ class CollectionSyncer:
             col.crt = int(remote["crt"])
         if remote.get("conf") is not None:
             col.conf = dict(remote["conf"])
-        self.stats["received"] += len(remote.get("models", [])) + len(decks) + len(dconf) + len(remote.get("tags", []))
+        self.stats["received"] += (
+            len(remote.get("models", []))
+            + len(decks)
+            + len(dconf)
+            + len(remote.get("tags", []))
+        )
 
     @staticmethod
-    def _ensure_unique_name(objects: dict, obj: dict, usn: int, separator: str = "-") -> None:
+    def _ensure_unique_name(
+        objects: dict, obj: dict, usn: int, separator: str = "-"
+    ) -> None:
         name = obj["name"]
         taken = {o["name"].lower() for k, o in objects.items() if k != str(obj["id"])}
         while name.lower() in taken:
@@ -401,38 +464,52 @@ class CollectionSyncer:
     def _apply_chunk(self, chunk: dict, server_usn: int) -> None:
         db = self.col.db
         for entry in chunk.get("revlog", []):
-            db.execute("INSERT OR IGNORE INTO revlog VALUES (?,?,?,?,?,?,?,?,?)", tuple(entry))
+            db.execute(
+                "INSERT OR IGNORE INTO revlog VALUES (?,?,?,?,?,?,?,?,?)", tuple(entry)
+            )
         for entry in chunk.get("cards", []):
-            row = db.execute("SELECT usn, mod FROM cards WHERE id = ?", (entry[0],)).fetchone()
+            row = db.execute(
+                "SELECT usn, mod FROM cards WHERE id = ?", (entry[0],)
+            ).fetchone()
             if row is None or row[0] != -1 or row[1] < entry[4]:
-                db.execute(f"INSERT OR REPLACE INTO cards ({CARD_COLUMNS}) VALUES ({','.join('?' * 18)})", tuple(entry))
+                db.execute(
+                    f"INSERT OR REPLACE INTO cards ({CARD_COLUMNS}) VALUES ({','.join('?' * 18)})",
+                    tuple(entry)
+                )
         for entry in chunk.get("notes", []):
             nid, guid, mid, mod, usn, tags, flds = entry[:7]
-            row = db.execute("SELECT usn, mod FROM notes WHERE id = ?", (nid,)).fetchone()
+            row = db.execute(
+                "SELECT usn, mod FROM notes WHERE id = ?", (nid,)
+            ).fetchone()
             if row is not None and row[0] == -1 and row[1] >= mod:
                 continue
             nt = self.col.models.get(str(mid))
             if nt is None:
-                raise SyncError("A note's note type is missing; a full sync is required.", "resync")
+                raise SyncError(
+                    "A note's note type is missing; a full sync is required.", "resync"
+                )
             fields = flds.split("\x1f")
             sortf = min(int(nt.get("sortf", 0)), len(fields) - 1)
             sfld = strip_html_media(fields[sortf]) if fields else ""
             csum = field_checksum(fields[0]) if fields else 0
             db.execute(
                 "INSERT OR REPLACE INTO notes VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                (nid, guid, mid, mod, usn, tags, flds, sfld, csum, 0, ""),
+                (nid, guid, mid, mod, usn, tags, flds, sfld, csum, 0, "")
             )
             known = {t.lower() for t in self.col.tags}
             for tag in tags.split():
                 if tag.lower() not in known:
                     self.col.tags[tag] = server_usn
                     known.add(tag.lower())
-        self.stats["received"] += sum(len(chunk.get(k, [])) for k in ("revlog", "cards", "notes"))
+        self.stats["received"] += sum(
+            len(chunk.get(k, [])) for k in ("revlog", "cards", "notes")
+        )
 
     def _send_chunks(self, server_usn: int) -> None:
         db = self.col.db
         ids = {
-            t: [r[0] for r in db.execute(f"SELECT id FROM {t} WHERE usn = -1")] for t in ("revlog", "cards", "notes")
+            t: [r[0] for r in db.execute(f"SELECT id FROM {t} WHERE usn = -1")]
+            for t in ("revlog", "cards", "notes")
         }
         while True:
             chunk_ids = {"revlog": [], "cards": [], "notes": []}
@@ -453,10 +530,14 @@ class CollectionSyncer:
                 q = ",".join(str(int(i)) for i in cids)
                 db.execute(f"UPDATE {t} SET usn = ? WHERE id IN ({q})", (server_usn,))
                 if t == "revlog":
-                    rows = db.execute(f"SELECT * FROM revlog WHERE id IN ({q})").fetchall()
+                    rows = db.execute(
+                        f"SELECT * FROM revlog WHERE id IN ({q})"
+                    ).fetchall()
                     chunk["revlog"] = [list(r) for r in rows]
                 elif t == "cards":
-                    rows = db.execute(f"SELECT {CARD_COLUMNS} FROM cards WHERE id IN ({q})").fetchall()
+                    rows = db.execute(
+                        f"SELECT {CARD_COLUMNS} FROM cards WHERE id IN ({q})"
+                    ).fetchall()
                     chunk["cards"] = [list(r) for r in rows]
                 else:
                     rows = db.execute(
@@ -486,7 +567,7 @@ class CollectionSyncer:
             count("graves"),
             len(col.models),
             len(col.decks),
-            len(col.dconf),
+            len(col.dconf)
         ]
 
     def _sanity_check(self) -> None:
@@ -495,7 +576,7 @@ class CollectionSyncer:
             raise SyncError(
                 "The sanity check failed. A full sync is required to bring the collections back in step.\n"
                 f"local: {resp.get('c') if resp else None}\nserver: {resp.get('s') if resp else None}",
-                "sanity",
+                "sanity"
             )
 
     # -------------------------------------------------------- full sync
@@ -522,7 +603,10 @@ class CollectionSyncer:
         with open(col.path, "rb") as f:
             data = f.read()
         if "ankiweb" in self.client.endpoint and len(data) > MAX_UPLOAD_BYTES:
-            raise SyncError(f"The collection is too large to upload ({len(data) / 1048576:.1f} MB).", "other")
+            raise SyncError(
+                f"The collection is too large to upload ({len(data) / 1048576:.1f} MB).",
+                "other"
+            )
         self.progress(f"Uploading collection ({len(data) / 1048576:.1f} MB)...")
         resp = self.client.request("sync/upload", data, timeout=600)
         text = resp.decode("utf-8", errors="replace")
@@ -544,13 +628,20 @@ class CollectionSyncer:
                 f.write(data)
             try:
                 check = sqlite3.connect(raw)
-                check.create_collation("unicase", lambda a, b: (a.lower() > b.lower()) - (a.lower() < b.lower()))
+                check.create_collation(
+                    "unicase",
+                    lambda a, b: (a.lower() > b.lower()) - (a.lower() < b.lower())
+                )
                 ok = check.execute("PRAGMA integrity_check").fetchone()[0]
                 check.close()
             except sqlite3.DatabaseError as err:
-                raise SyncError(f"The downloaded collection is corrupt: {err}", "other") from err
+                raise SyncError(
+                    f"The downloaded collection is corrupt: {err}", "other"
+                ) from err
             if ok != "ok":
-                raise SyncError("The downloaded collection failed its integrity check.", "other")
+                raise SyncError(
+                    "The downloaded collection failed its integrity check.", "other"
+                )
             self.progress("Converting collection...")
             converted = os.path.join(tmp_dir, "converted.anki2")
             convert_to_schema11(raw, converted)
@@ -594,13 +685,19 @@ class MediaDB:
         self.db.execute("UPDATE meta SET lastUsn = ?", (usn,))
 
     def entry(self, fname: str):
-        return self.db.execute("SELECT csum, mtime, dirty FROM media WHERE fname = ?", (fname,)).fetchone()
+        return self.db.execute(
+            "SELECT csum, mtime, dirty FROM media WHERE fname = ?", (fname,)
+        ).fetchone()
 
     def count(self) -> int:
-        return self.db.execute("SELECT count() FROM media WHERE csum IS NOT NULL").fetchone()[0]
+        return self.db.execute(
+            "SELECT count() FROM media WHERE csum IS NOT NULL"
+        ).fetchone()[0]
 
     def pending(self, limit: int) -> list[tuple[str, str | None]]:
-        return self.db.execute("SELECT fname, csum FROM media WHERE dirty = 1 LIMIT ?", (limit,)).fetchall()
+        return self.db.execute(
+            "SELECT fname, csum FROM media WHERE dirty = 1 LIMIT ?", (limit,)
+        ).fetchall()
 
     def force_resync(self) -> None:
         self.db.execute("DELETE FROM media")
@@ -622,7 +719,11 @@ def _sha1(path: str) -> str:
 
 
 def _media_file_ok(name: str) -> bool:
-    return bool(name) and not name.startswith(".") and name not in ("thumbs.db", "desktop.ini")
+    return (
+        bool(name)
+        and not name.startswith(".")
+        and name not in ("thumbs.db", "desktop.ini")
+    )
 
 
 class MediaSyncer:
@@ -630,7 +731,13 @@ class MediaSyncer:
     TARGET_ZIP_BYTES = int(2.5 * 1024 * 1024)
     MAX_FILE_SIZE = 100 * 1024 * 1024
 
-    def __init__(self, media_dir: str, db_path: str, client: HttpSyncClient, progress: Progress | None = None):
+    def __init__(
+        self,
+        media_dir: str,
+        db_path: str,
+        client: HttpSyncClient,
+        progress: Progress | None = None
+    ):
         self.media_dir = media_dir
         self.db = MediaDB(db_path)
         self.client = client
@@ -655,12 +762,19 @@ class MediaSyncer:
                 continue
             csum = _sha1(path)
             if row is None or row[0] != csum:
-                db.execute("INSERT OR REPLACE INTO media VALUES (?,?,?,1)", (name, csum, mtime))
+                db.execute(
+                    "INSERT OR REPLACE INTO media VALUES (?,?,?,1)", (name, csum, mtime)
+                )
             else:
                 db.execute("UPDATE media SET mtime = ? WHERE fname = ?", (mtime, name))
-        for (name,) in db.execute("SELECT fname FROM media WHERE csum IS NOT NULL").fetchall():
+        for (name,) in db.execute(
+            "SELECT fname FROM media WHERE csum IS NOT NULL"
+        ).fetchall():
             if name not in seen:
-                db.execute("UPDATE media SET csum = NULL, mtime = 0, dirty = 1 WHERE fname = ?", (name,))
+                db.execute(
+                    "UPDATE media SET csum = NULL, mtime = 0, dirty = 1 WHERE fname = ?",
+                    (name,)
+                )
         db.commit()
 
     def sync(self, server_usn: int | None = None) -> dict:
@@ -715,8 +829,12 @@ class MediaSyncer:
                 self.stats["deleted"] += 1
             for i in range(0, len(to_download), self.MAX_FILES_IN_ZIP):
                 names = to_download[i : i + self.MAX_FILES_IN_ZIP]
-                self.progress(f"Downloading media ({self.stats['downloaded'] + len(names)} files)...")
-                data = self.client.request("msync/downloadFiles", json.dumps({"files": names}).encode())
+                self.progress(
+                    f"Downloading media ({self.stats['downloaded'] + len(names)} files)..."
+                )
+                data = self.client.request(
+                    "msync/downloadFiles", json.dumps({"files": names}).encode()
+                )
                 self._extract(data)
             for fname in to_clean:
                 db.execute("UPDATE media SET dirty = 0 WHERE fname = ?", (fname,))
@@ -742,7 +860,11 @@ class MediaSyncer:
 
                 self.db.db.execute(
                     "INSERT OR REPLACE INTO media VALUES (?,?,?,0)",
-                    (real, hashlib.sha1(content).hexdigest(), int(os.path.getmtime(path))),
+                    (
+                        real,
+                        hashlib.sha1(content).hexdigest(),
+                        int(os.path.getmtime(path))
+                    )
                 )
                 self.stats["downloaded"] += 1
 
@@ -784,7 +906,9 @@ class MediaSyncer:
                     db.execute("DELETE FROM media WHERE fname = ?", (fname,))
                 db.commit()
                 continue
-            self.progress(f"Uploading media ({self.stats['uploaded'] + len(entries)} files)...")
+            self.progress(
+                f"Uploading media ({self.stats['uploaded'] + len(entries)} files)..."
+            )
             raw = self.client.request("msync/uploadChanges", buf.getvalue())
             resp = json.loads(raw)
             if resp.get("err"):
@@ -808,7 +932,10 @@ class MediaSyncer:
         result = self.client.media_json("msync/mediaSanity", {"local": self.db.count()})
         if result != "OK":
             self.db.force_resync()
-            raise SyncError("Media sync found an inconsistency; it will be repeated from scratch next time.", "resync")
+            raise SyncError(
+                "Media sync found an inconsistency; it will be repeated from scratch next time.",
+                "resync"
+            )
 
 
 def media_db_path(col: "Collection") -> str:

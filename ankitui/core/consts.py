@@ -90,7 +90,7 @@ DYN_ORDER_LABELS = {
     DYN_ADDED: "Order added",
     DYN_DUE: "Order due",
     DYN_REVADDED: "Latest added first",
-    DYN_DUEPRIORITY: "Relative overdueness",
+    DYN_DUEPRIORITY: "Relative overdueness"
 }
 
 FIELD_SEPARATOR = "\x1f"

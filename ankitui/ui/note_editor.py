@@ -9,7 +9,16 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, VerticalScroll
 from textual.screen import Screen
-from textual.widgets import Button, Footer, Header, Input, Label, Select, Static, TextArea
+from textual.widgets import (
+    Button,
+    Footer,
+    Header,
+    Input,
+    Label,
+    Select,
+    Static,
+    TextArea
+)
 
 from ..core import consts
 from ..core.models import Note, field_names
@@ -35,7 +44,7 @@ class _NoteForm(Screen):
         Binding("escape", "close", "Close"),
         Binding("ctrl+s", "save", "Save"),
         Binding("ctrl+l", "cloze", "Cloze"),
-        Binding("ctrl+p", "preview", "Preview"),
+        Binding("ctrl+p", "preview", "Preview")
     ]
 
     note: Note
@@ -55,16 +64,23 @@ class _NoteForm(Screen):
                     allow_blank=False,
                     value=self.note.mid,
                     id="notetype",
-                    disabled=not self.allow_type_change,
+                    disabled=not self.allow_type_change
                 )
                 yield Label("Deck:", id="deck-label")
-                yield Select(self.deck_options(), allow_blank=False, value=self.initial_deck(), id="deck")
+                yield Select(
+                    self.deck_options(),
+                    allow_blank=False,
+                    value=self.initial_deck(),
+                    id="deck"
+                )
             yield Static("", id="fields-status")
             yield VerticalScroll(id="fields")
             yield Label("Tags (space separated):", classes="field-label")
             yield Input(" ".join(self.note.tags), id="tags")
             with Horizontal(id="editor-buttons"):
-                yield Button(icon("check") + self.save_label(), variant="primary", id="save")
+                yield Button(
+                    icon("check") + self.save_label(), variant="primary", id="save"
+                )
                 yield Button(icon("tag") + "Cloze [...]", id="cloze")
                 yield Button(icon("eye") + "Preview", id="preview")
                 yield Button(icon("times") + "Close", id="close")
@@ -101,7 +117,9 @@ class _NoteForm(Screen):
         for i, name in enumerate(field_names(nt)):
             value = self.note.fields[i] if i < len(self.note.fields) else ""
             widgets.append(Label(name, classes="field-label"))
-            widgets.append(TextArea(field_to_editor(value), id=f"field-{i}", classes="field-input"))
+            widgets.append(
+                TextArea(field_to_editor(value), id=f"field-{i}", classes="field-input")
+            )
         await container.mount_all(widgets)
         self.call_after_refresh(self._focus_first)
         self.update_status()
@@ -114,7 +132,8 @@ class _NoteForm(Screen):
     def collect(self) -> None:
         nt = self.col.get_notetype(self.note.mid)
         self.note.fields = [
-            editor_to_field(self.query_one(f"#field-{i}", TextArea).text) for i in range(len(nt["flds"]))
+            editor_to_field(self.query_one(f"#field-{i}", TextArea).text)
+            for i in range(len(nt["flds"]))
         ]
         self.note.tags = canonify_tags(parse_tags(self.query_one("#tags", Input).value))
 
@@ -127,15 +146,24 @@ class _NoteForm(Screen):
         status = self.query_one("#fields-status", Static)
         nt = self.col.get_notetype(self.note.mid)
         if state == "duplicate":
-            status.update("[b red]Duplicate:[/] a note with this first field already exists.")
-        elif nt.get("type") == consts.MODEL_CLOZE and not any(CLOZE_RE.search(f) for f in self.note.fields):
-            status.update("[yellow]Cloze notes need a cloze deletion, e.g. {{c1::text}} (Ctrl+L).[/]")
+            status.update(
+                "[b red]Duplicate:[/] a note with this first field already exists."
+            )
+        elif nt.get("type") == consts.MODEL_CLOZE and not any(
+            CLOZE_RE.search(f) for f in self.note.fields
+        ):
+            status.update(
+                "[yellow]Cloze notes need a cloze deletion, e.g. {{c1::text}} (Ctrl+L).[/]"
+            )
         else:
             status.update("")
 
     @on(TextArea.Changed)
     def field_changed(self, event: TextArea.Changed) -> None:
-        if event.text_area.id == "field-0" or self.col.get_notetype(self.note.mid).get("type") == consts.MODEL_CLOZE:
+        if (
+            event.text_area.id == "field-0"
+            or self.col.get_notetype(self.note.mid).get("type") == consts.MODEL_CLOZE
+        ):
             self.update_status()
 
     @on(Button.Pressed, "#save")
@@ -191,9 +219,16 @@ class _NoteForm(Screen):
         if not ords:
             self.notify("This note would not produce any cards.", severity="warning")
             return
-        card = Card(id=0, nid=self.note.id, did=self.query_one("#deck", Select).value or 1, ord=ords[0])
+        card = Card(
+            id=0,
+            nid=self.note.id,
+            did=self.query_one("#deck", Select).value or 1,
+            ord=ords[0]
+        )
         rendered = self.col.render_card(card, self.note)
-        question = html_to_text(rendered.question.replace("\x00TYPEANS\x00", "[type answer]"))
+        question = html_to_text(
+            rendered.question.replace("\x00TYPEANS\x00", "[type answer]")
+        )
         answer = html_to_text(rendered.answer.replace("\x00TYPEANS\x00", ""))
         from rich.console import Group
         from rich.rule import Rule
@@ -201,7 +236,7 @@ class _NoteForm(Screen):
         self.app.push_screen(
             MessageDialog(
                 f"Preview ({len(ords)} card{'s' if len(ords) != 1 else ''})",
-                Group(question, Rule("answer"), answer),
+                Group(question, Rule("answer"), answer)
             )
         )
 
@@ -259,7 +294,8 @@ class AddNoteScreen(_NoteForm):
         self.notify(f"Added {count} card{'s' if count != 1 else ''}.")
         nt = self.col.get_notetype(self.note.mid)
         kept = [
-            (self.note.fields[i] if nt["flds"][i].get("sticky") else "") for i in range(len(nt["flds"]))
+            (self.note.fields[i] if nt["flds"][i].get("sticky") else "")
+            for i in range(len(nt["flds"]))
         ]
         tags = self.note.tags
         self.note = self.col.new_note(nt)
@@ -280,7 +316,7 @@ class EditNoteScreen(_NoteForm):
 
     BINDINGS = [
         Binding("ctrl+d", "delete_note", "Delete note", priority=True),
-        Binding("ctrl+r", "reset_card", "Reset card", show=False, priority=True),
+        Binding("ctrl+r", "reset_card", "Reset card", show=False, priority=True)
     ]
 
     def __init__(self, nid: int, card_id: int | None = None):
@@ -294,11 +330,13 @@ class EditNoteScreen(_NoteForm):
         yield from super().compose()
 
     def extra_buttons(self) -> list[Button]:
-        buttons = [Button(icon("trash") + "Delete Note", variant="error", id="delete-note")]
+        buttons = [
+            Button(icon("trash") + "Delete Note", variant="error", id="delete-note")
+        ]
         if self.card_id is not None:
             buttons += [
                 Button(icon("rebuild") + "Reset Card to New", id="reset-card"),
-                Button(icon("options") + "Deck Options", id="deck-options"),
+                Button(icon("options") + "Deck Options", id="deck-options")
             ]
         return buttons
 
@@ -332,7 +370,13 @@ class EditNoteScreen(_NoteForm):
                 self.dismiss("deleted")
 
         self.app.push_screen(
-            ConfirmDialog("Delete Note", f"Delete this note and its {n} card(s)?", yes="Delete", danger=True), done
+            ConfirmDialog(
+                "Delete Note",
+                f"Delete this note and its {n} card(s)?",
+                yes="Delete",
+                danger=True
+            ),
+            done
         )
 
     @on(Button.Pressed, "#reset-card")
@@ -347,7 +391,11 @@ class EditNoteScreen(_NoteForm):
                 self.dismiss("reset")
 
         self.app.push_screen(
-            ConfirmDialog("Reset Card", "Turn this card back into a new card? Its review history is kept."), done
+            ConfirmDialog(
+                "Reset Card",
+                "Turn this card back into a new card? Its review history is kept."
+            ),
+            done
         )
 
     @on(Button.Pressed, "#deck-options")
@@ -355,6 +403,7 @@ class EditNoteScreen(_NoteForm):
         from .deck_options import DeckOptionsScreen
 
         card = self.col.get_card(self.card_id)
+
         def done(_) -> None:
             self.options_changed = True
 

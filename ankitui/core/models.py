@@ -42,9 +42,24 @@ class Card:
 
     def as_row(self) -> tuple:
         return (
-            self.id, self.nid, self.did, self.ord, self.mod, self.usn, self.type,
-            self.queue, self.due, self.ivl, self.factor, self.reps, self.lapses,
-            self.left, self.odue, self.odid, self.flags, self.data,
+            self.id,
+            self.nid,
+            self.did,
+            self.ord,
+            self.mod,
+            self.usn,
+            self.type,
+            self.queue,
+            self.due,
+            self.ivl,
+            self.factor,
+            self.reps,
+            self.lapses,
+            self.left,
+            self.odue,
+            self.odid,
+            self.flags,
+            self.data
         )
 
     def copy(self) -> "Card":
@@ -76,7 +91,9 @@ class Note:
     @classmethod
     def from_row(cls, row) -> "Note":
         nid, guid, mid, mod, usn, tags, flds, _sfld, _csum, flags, data = row
-        return cls(nid, guid, mid, mod, usn, parse_tags(tags), split_fields(flds), flags, data)
+        return cls(
+            nid, guid, mid, mod, usn, parse_tags(tags), split_fields(flds), flags, data
+        )
 
     @property
     def flds(self) -> str:
@@ -98,8 +115,15 @@ class Note:
 
     def copy(self) -> "Note":
         return Note(
-            self.id, self.guid, self.mid, self.mod, self.usn, list(self.tags),
-            list(self.fields), self.flags, self.data,
+            self.id,
+            self.guid,
+            self.mid,
+            self.mod,
+            self.usn,
+            list(self.tags),
+            list(self.fields),
+            self.flags,
+            self.data
         )
 
 
@@ -113,7 +137,9 @@ DEFAULT_CSS = """.card {
 }
 """
 
-CLOZE_CSS = DEFAULT_CSS + """
+CLOZE_CSS = (
+    DEFAULT_CSS
+    + """
 .cloze {
     font-weight: bold;
     color: blue;
@@ -122,6 +148,7 @@ CLOZE_CSS = DEFAULT_CSS + """
     color: lightblue;
 }
 """
+)
 
 
 def new_field(name: str, ord_: int) -> dict:
@@ -136,7 +163,7 @@ def new_field(name: str, ord_: int) -> dict:
         "plainText": False,
         "collapsed": False,
         "excludeFromSearch": False,
-        "media": [],
+        "media": []
     }
 
 
@@ -150,7 +177,7 @@ def new_template(name: str, ord_: int, qfmt: str, afmt: str) -> dict:
         "bafmt": "",
         "did": None,
         "bfont": "",
-        "bsize": 0,
+        "bsize": 0
     }
 
 
@@ -173,7 +200,7 @@ def new_notetype(name: str, kind: int = MODEL_STD) -> dict:
         "latexsvg": False,
         "req": [],
         "tags": [],
-        "vers": [],
+        "vers": []
     }
 
 
@@ -181,7 +208,9 @@ def _basic(name: str = "Basic") -> dict:
     nt = new_notetype(name)
     nt["flds"] = [new_field("Front", 0), new_field("Back", 1)]
     nt["tmpls"] = [
-        new_template("Card 1", 0, "{{Front}}", "{{FrontSide}}\n\n<hr id=answer>\n\n{{Back}}")
+        new_template(
+            "Card 1", 0, "{{Front}}", "{{FrontSide}}\n\n<hr id=answer>\n\n{{Back}}"
+        )
     ]
     return nt
 
@@ -191,7 +220,9 @@ def stock_notetypes() -> list[dict]:
 
     rev = _basic("Basic (and reversed card)")
     rev["tmpls"].append(
-        new_template("Card 2", 1, "{{Back}}", "{{FrontSide}}\n\n<hr id=answer>\n\n{{Front}}")
+        new_template(
+            "Card 2", 1, "{{Back}}", "{{FrontSide}}\n\n<hr id=answer>\n\n{{Front}}"
+        )
     )
 
     opt = _basic("Basic (optional reversed card)")
@@ -201,7 +232,7 @@ def stock_notetypes() -> list[dict]:
             "Card 2",
             1,
             "{{#Add Reverse}}{{Back}}{{/Add Reverse}}",
-            "{{FrontSide}}\n\n<hr id=answer>\n\n{{Front}}",
+            "{{FrontSide}}\n\n<hr id=answer>\n\n{{Front}}"
         )
     )
 

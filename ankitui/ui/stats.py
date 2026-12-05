@@ -23,9 +23,15 @@ KIND_COLORS = {
     "relearn": "red3",
     "young": "#a3e635",
     "mature": "#16a34a",
-    "filtered": "steel_blue1",
+    "filtered": "steel_blue1"
 }
-KIND_LABELS = {"learn": "Learning", "relearn": "Relearning", "young": "Young", "mature": "Mature", "filtered": "Filtered"}
+KIND_LABELS = {
+    "learn": "Learning",
+    "relearn": "Relearning",
+    "young": "Young",
+    "mature": "Mature",
+    "filtered": "Filtered"
+}
 COUNT_COLORS = {
     "new": "dodger_blue1",
     "learning": "dark_orange",
@@ -33,12 +39,25 @@ COUNT_COLORS = {
     "young": "#a3e635",
     "mature": "#16a34a",
     "suspended": "yellow3",
-    "buried": "grey50",
+    "buried": "grey50"
 }
 BUTTON_COLORS = ["red3", "dark_orange", "green3", "dodger_blue1"]
 
 # short tick labels for the histogram buckets in core.stats (upper bound of each bucket)
-INTERVAL_TICKS = ["1d", "2d", "4d", "1w", "2w", "1m", "2m", "4m", "6m", "1y", "2y", "2y+"]
+INTERVAL_TICKS = [
+    "1d",
+    "2d",
+    "4d",
+    "1w",
+    "2w",
+    "1m",
+    "2m",
+    "4m",
+    "6m",
+    "1y",
+    "2y",
+    "2y+"
+]
 EASE_TICKS = ["149", "179", "209", "239", "259", "279", "309", "310+"]
 
 PERIODS = [("1 month", 30), ("3 months", 90), ("1 year", 365), ("Deck life", 0)]
@@ -70,7 +89,9 @@ class StatsPanel(Vertical):
     """A bordered panel with an optional plot and a text body rebuilt for its width."""
 
     def __init__(self, key: str, title: str, full: bool = False):
-        super().__init__(id=f"panel-{key}", classes="stats-panel" + (" full" if full else ""))
+        super().__init__(
+            id=f"panel-{key}", classes="stats-panel" + (" full" if full else "")
+        )
         self.key = key
         self.border_title = title
 
@@ -98,7 +119,7 @@ class StatsScreen(Screen):
         Binding("escape", "app.pop_screen", "Back"),
         Binding("d", "toggle_scope", "Deck/Collection"),
         Binding("p", "next_period", "Period"),
-        Binding("r", "refresh", "Refresh"),
+        Binding("r", "refresh", "Refresh")
     ]
 
     def __init__(self, did: int | None = None):
@@ -120,7 +141,12 @@ class StatsScreen(Screen):
             scope_options.insert(0, (f"Deck: {deck_name}", "deck"))
         with Horizontal(id="stats-toolbar"):
             yield Label(icon("stats") + "Show")
-            yield Select(scope_options, allow_blank=False, value="col" if self.whole_collection else "deck", id="scope")
+            yield Select(
+                scope_options,
+                allow_blank=False,
+                value="col" if self.whole_collection else "deck",
+                id="scope"
+            )
             yield Label(icon("calendar") + "Period")
             yield Select(PERIODS, allow_blank=False, value=self.period, id="period")
         with VerticalScroll(id="stats-scroll"):
@@ -139,7 +165,9 @@ class StatsScreen(Screen):
                     yield StatsPanel("hourly", icon("sun") + "Hourly Breakdown")
                     yield StatsPanel("buttons", icon("keyboard") + "Answer Buttons")
                 yield StatsPanel("added", icon("add") + "Added", full=True)
-                yield StatsPanel("retention", icon("check") + "True Retention", full=True)
+                yield StatsPanel(
+                    "retention", icon("check") + "True Retention", full=True
+                )
         yield Footer()
 
     def on_mount(self) -> None:
@@ -197,15 +225,20 @@ class StatsScreen(Screen):
             "intervals": lambda p, w: self.render_histogram(
                 stats.intervals(), p, "#a3e635", "Average interval", "d", INTERVAL_TICKS
             ),
-            "ease": lambda p, w: self.render_histogram(stats.eases(), p, "dodger_blue1", "Average ease", "%", EASE_TICKS),
+            "ease": lambda p, w: self.render_histogram(
+                stats.eases(), p, "dodger_blue1", "Average ease", "%", EASE_TICKS
+            ),
             "hourly": lambda p, w: self.render_hourly(stats, p, days),
             "buttons": lambda p, w: self.render_buttons(stats, w, days),
             "added": lambda p, w: self.render_added(stats, p, days),
-            "retention": lambda p, w: self.render_retention(stats),
+            "retention": lambda p, w: self.render_retention(stats)
         }
         for panel in self.query(StatsPanel):
             narrow = self.size.width < 110
-            width = panel.content_size.width or max(self.size.width // (1 if narrow or "full" in panel.classes else 2) - 6, 30)
+            width = panel.content_size.width or max(
+                self.size.width // (1 if narrow or "full" in panel.classes else 2) - 6,
+                30
+            )
             panel.body.update(builders[panel.key](panel, max(width, 20)))
 
     def render_today(self, stats: Stats):
@@ -213,11 +246,16 @@ class StatsScreen(Screen):
         if not t.cards:
             return Text("No cards have been studied today.", style="dim")
         text = Text()
-        text.append(f"Studied {t.cards} card{'s' if t.cards != 1 else ''} in {_minutes(t.time_ms)} today ", style="bold")
+        text.append(
+            f"Studied {t.cards} card{'s' if t.cards != 1 else ''} in {_minutes(t.time_ms)} today ",
+            style="bold"
+        )
         text.append(f"({t.time_ms / 1000 / t.cards:.1f}s/card)\n", style="dim")
         text.append(f"Again count: {t.again}  ")
         text.append(f"({_pct(t.correct_pct)} correct)\n", style="dim")
-        text.append(f"Learn: {t.learn}   Review: {t.review}   Relearn: {t.relearn}   Filtered: {t.filtered}\n")
+        text.append(
+            f"Learn: {t.learn}   Review: {t.review}   Relearn: {t.relearn}   Filtered: {t.filtered}\n"
+        )
         if t.mature_count:
             text.append(
                 f"Correct answers on mature cards: {t.mature_correct}/{t.mature_count} "
@@ -230,8 +268,13 @@ class StatsScreen(Screen):
     def render_counts(self, stats: Stats, width: int):
         c = stats.card_counts()
         parts = [
-            ("new", c.new), ("learning", c.learning), ("relearning", c.relearning), ("young", c.young),
-            ("mature", c.mature), ("suspended", c.suspended), ("buried", c.buried),
+            ("new", c.new),
+            ("learning", c.learning),
+            ("relearning", c.relearning),
+            ("young", c.young),
+            ("mature", c.mature),
+            ("suspended", c.suspended),
+            ("buried", c.buried)
         ]
         total = c.total
         if not total:
@@ -247,10 +290,14 @@ class StatsScreen(Screen):
                 Text("■ ", style=COUNT_COLORS[name]) + Text(name.capitalize()),
                 str(n),
                 f"{100 * n / total:.1f}%",
-                hbar(n, total, bar_w, COUNT_COLORS[name]),
+                hbar(n, total, bar_w, COUNT_COLORS[name])
             )
-        return Group(proportion_bar([(n, COUNT_COLORS[k]) for k, n in parts], width), Text(""), table,
-                     Text(f"Total: {total} cards", style="bold"))
+        return Group(
+            proportion_bar([(n, COUNT_COLORS[k]) for k, n in parts], width),
+            Text(""),
+            table,
+            Text(f"Total: {total} cards", style="bold")
+        )
 
     def render_future(self, stats: Stats, panel: StatsPanel, days: int):
         days = min(max(days, 7), 365)
@@ -259,7 +306,9 @@ class StatsScreen(Screen):
         panel.plot.set_xlabel("days from today")
         avg = sum(f.days) / days
         info = Text()
-        info.append(f"Total: {f.total}   Due tomorrow: {f.tomorrow}   Average: {avg:.1f} cards/day")
+        info.append(
+            f"Total: {f.total}   Due tomorrow: {f.tomorrow}   Average: {avg:.1f} cards/day"
+        )
         if f.overdue:
             info.append(f"   Overdue: {f.overdue}", style="red")
         return info
@@ -270,14 +319,17 @@ class StatsScreen(Screen):
         cal = stats.calendar(365)
         info = Text()
         info.append(f"\n{icon('fire')}Current streak: ", style="dim")
-        info.append(f"{cal.current_streak} day{'s' if cal.current_streak != 1 else ''}", style="bold orange1")
+        info.append(
+            f"{cal.current_streak} day{'s' if cal.current_streak != 1 else ''}",
+            style="bold orange1"
+        )
         info.append(f"   {icon('trophy')}Longest streak: ", style="dim")
         info.append(f"{cal.longest_streak}", style="bold")
         info.append(
             f"   Days studied in the last year: {cal.days_studied} "
             f"({100 * cal.days_studied / cal.period_days:.0f}%)   "
             f"Average: {cal.average_on_study_days:.1f}/study day",
-            style="dim",
+            style="dim"
         )
         return Group(heatmap(per_day, weeks), info)
 
@@ -286,7 +338,9 @@ class StatsScreen(Screen):
         source = hist.times if by_time else hist.counts
         scale = 60000 if by_time else 1
         x = list(range(-days + 1, 1))
-        series = [([d[k] / scale for d in source], KIND_COLORS[k]) for k in REVIEW_KINDS]
+        series = [
+            ([d[k] / scale for d in source], KIND_COLORS[k]) for k in REVIEW_KINDS
+        ]
         stacked_bars(panel.plot, x, series)
         totals = [sum(d.values()) / scale for d in source]
         panel.plot.set_xlabel("days ago")
@@ -300,34 +354,64 @@ class StatsScreen(Screen):
                 info.append(f"Average: {total_min / studied:.1f} min/study day   ")
             reviews = hist.total()
             if reviews:
-                info.append(f"{hist.total_time_ms() / 1000 / reviews:.1f}s per card", style="dim")
+                info.append(
+                    f"{hist.total_time_ms() / 1000 / reviews:.1f}s per card",
+                    style="dim"
+                )
         else:
             total = hist.total()
             info.append(f"Total: {total} reviews   Days studied: {studied}/{days}   ")
             if studied:
-                info.append(f"Average: {total / studied:.1f}/study day ({total / days:.1f} overall)", style="dim")
+                info.append(
+                    f"Average: {total / studied:.1f}/study day ({total / days:.1f} overall)",
+                    style="dim"
+                )
         if days >= 14:
             week = sum(totals[-7:]) / 7
-            info.append(f"\nLast 7 days: {week:.1f} {'min' if by_time else 'reviews'}/day", style="dim")
+            info.append(
+                f"\nLast 7 days: {week:.1f} {'min' if by_time else 'reviews'}/day",
+                style="dim"
+            )
         items = [(KIND_LABELS[k], KIND_COLORS[k]) for k in REVIEW_KINDS]
         return Group(info, _legend(items))
 
-    def render_histogram(self, h, panel: StatsPanel, color: str, avg_label: str, unit: str, ticks: list[str]):
+    def render_histogram(
+        self,
+        h,
+        panel: StatsPanel,
+        color: str,
+        avg_label: str,
+        unit: str,
+        ticks: list[str]
+    ):
         category_bars(panel.plot, ticks, [n for _, n in h.buckets], color)
         if not h.total:
             return Text("No review cards yet.", style="dim")
-        return Text(f"{avg_label}: {h.average:.0f}{unit}   Median: {h.median}{unit}   Cards: {h.total}", style="bold")
+        return Text(
+            f"{avg_label}: {h.average:.0f}{unit}   Median: {h.median}{unit}   Cards: {h.total}",
+            style="bold"
+        )
 
     def render_hourly(self, stats: Stats, panel: StatsPanel, days: int):
         hours = stats.hourly(days)
-        stacked_bars(panel.plot, list(range(24)), [([c for _, c in hours], "green3"), ([n - c for n, c in hours], "red3")])
+        stacked_bars(
+            panel.plot,
+            list(range(24)),
+            [([c for _, c in hours], "green3"), ([n - c for n, c in hours], "red3")]
+        )
         panel.plot.set_xlabel("hour")
         if not any(n for n, _ in hours):
             return Text("No reviews in this period.", style="dim")
-        best = max(range(24), key=lambda h: (hours[h][1] / hours[h][0]) if hours[h][0] >= 5 else -1)
+        best = max(
+            range(24),
+            key=lambda h: (hours[h][1] / hours[h][0]) if hours[h][0] >= 5 else -1
+        )
         info = Text()
         if hours[best][0] >= 5:
-            info.append(f"Best hour: {best}:00 ({100 * hours[best][1] / hours[best][0]:.0f}% correct)   ", style="dim")
+            info.append(
+                f"Best hour: {best}:00 ({100 * hours[best][1] / hours[best][0]:.0f}% correct)   ",
+                style="dim"
+            )
         return Group(info, _legend([("Correct", "green3"), ("Again", "red3")]))
 
     def render_buttons(self, stats: Stats, width: int, days: int):
@@ -340,11 +424,27 @@ class StatsScreen(Screen):
             row = b.counts[kind]
             total = sum(row)
             out.append(f"{kind.capitalize():<9}", style="bold")
-            out.append(f" {total} answers, {_pct(b.correct_pct(kind))} correct\n", style="dim")
-            out.append_text(proportion_bar([(n, BUTTON_COLORS[i]) for i, n in enumerate(row)], bar_w) if total else Text("─" * bar_w, style="dim"))
+            out.append(
+                f" {total} answers, {_pct(b.correct_pct(kind))} correct\n", style="dim"
+            )
+            out.append_text(
+                proportion_bar(
+                    [(n, BUTTON_COLORS[i]) for i, n in enumerate(row)], bar_w
+                )
+                if total
+                else Text("─" * bar_w, style="dim")
+            )
             out.append("\n")
-            out.append("  ".join(f"{name} {n}" for name, n in zip(("Again", "Hard", "Good", "Easy"), row)) + "\n\n")
-        out.append_text(_legend(list(zip(("Again", "Hard", "Good", "Easy"), BUTTON_COLORS))))
+            out.append(
+                "  ".join(
+                    f"{name} {n}"
+                    for name, n in zip(("Again", "Hard", "Good", "Easy"), row)
+                )
+                + "\n\n"
+            )
+        out.append_text(
+            _legend(list(zip(("Again", "Hard", "Good", "Easy"), BUTTON_COLORS)))
+        )
         return out
 
     def render_added(self, stats: Stats, panel: StatsPanel, days: int):
@@ -362,12 +462,22 @@ class StatsScreen(Screen):
         table.add_column("Total", justify="right")
         table.add_column("Reviews", justify="right", style="dim")
         for row in stats.true_retention():
+
             def cell(v):
                 if v is None:
                     return Text("—", style="dim")
                 color = "green3" if v >= 90 else ("yellow3" if v >= 80 else "red3")
                 return Text(f"{v:.1f}%", style=color)
 
-            table.add_row(row.label, cell(row.young), cell(row.mature), cell(row.total), str(row.count))
-        note = Text("Pass rate of review cards (Hard/Good/Easy count as passed). Mature: interval ≥ 21 days.", style="dim")
+            table.add_row(
+                row.label,
+                cell(row.young),
+                cell(row.mature),
+                cell(row.total),
+                str(row.count)
+            )
+        note = Text(
+            "Pass rate of review cards (Hard/Good/Easy count as passed). Mature: interval ≥ 21 days.",
+            style="dim"
+        )
         return Group(table, note)

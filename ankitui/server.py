@@ -44,22 +44,53 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         prog="ankitui server",
         description="Run a self-hosted Anki sync server (needs the anki package: pip install 'ankitui[ankiweb]').",
         epilog="Users can also be given in the environment as SYNC_USER1=name:password, SYNC_USER2=..., "
-        "like Anki's own `python -m anki.syncserver`.",
+        "like Anki's own `python -m anki.syncserver`."
     )
     parser.add_argument(
-        "-u", "--user", action="append", default=[], metavar="NAME[:PASSWORD]",
-        help="an account that may sync (repeat for more). Without a password you are asked for one.",
+        "-u",
+        "--user",
+        action="append",
+        default=[],
+        metavar="NAME[:PASSWORD]",
+        help="an account that may sync (repeat for more). Without a password you are asked for one."
     )
-    parser.add_argument("--host", default=os.environ.get("SYNC_HOST", "0.0.0.0"), help="address to listen on (default: all interfaces)")
-    parser.add_argument("-p", "--port", type=int, default=int(os.environ.get("SYNC_PORT", 8080)), help="port (default: 8080)")
-    parser.add_argument("--data", default=os.environ.get("SYNC_BASE") or default_base(), help="where the server keeps collections and media")
-    parser.add_argument("--hashed", action="store_true", help="passwords are PHC-format hashes (Anki's PASSWORDS_HASHED=1)")
-    parser.add_argument("--max-payload", type=int, metavar="MB", help="largest upload accepted, in MB (default 100)")
+    parser.add_argument(
+        "--host",
+        default=os.environ.get("SYNC_HOST", "0.0.0.0"),
+        help="address to listen on (default: all interfaces)"
+    )
+    parser.add_argument(
+        "-p",
+        "--port",
+        type=int,
+        default=int(os.environ.get("SYNC_PORT", 8080)),
+        help="port (default: 8080)"
+    )
+    parser.add_argument(
+        "--data",
+        default=os.environ.get("SYNC_BASE") or default_base(),
+        help="where the server keeps collections and media"
+    )
+    parser.add_argument(
+        "--hashed",
+        action="store_true",
+        help="passwords are PHC-format hashes (Anki's PASSWORDS_HASHED=1)"
+    )
+    parser.add_argument(
+        "--max-payload",
+        type=int,
+        metavar="MB",
+        help="largest upload accepted, in MB (default 100)"
+    )
     return parser.parse_args(argv)
 
 
 def server_env(args: argparse.Namespace, environ: dict[str, str]) -> dict[str, str]:
-    env = {k: v for k, v in environ.items() if not k.startswith("SYNC_USER")} if args.user else dict(environ)
+    env = (
+        {k: v for k, v in environ.items() if not k.startswith("SYNC_USER")}
+        if args.user
+        else dict(environ)
+    )
     for i, user in enumerate(args.user, start=1):
         name, sep, password = user.partition(":")
         if not name:
@@ -70,7 +101,9 @@ def server_env(args: argparse.Namespace, environ: dict[str, str]) -> dict[str, s
                 raise SystemExit("ankitui server: empty password")
         env[f"SYNC_USER{i}"] = f"{name}:{password}"
     if not any(k.startswith("SYNC_USER") for k in env):
-        raise SystemExit("ankitui server: add at least one account, e.g. `ankitui server -u alice` (asks for a password)")
+        raise SystemExit(
+            "ankitui server: add at least one account, e.g. `ankitui server -u alice` (asks for a password)"
+        )
     env["SYNC_HOST"] = args.host
     env["SYNC_PORT"] = str(args.port)
     env["SYNC_BASE"] = os.path.expanduser(args.data)
@@ -95,7 +128,9 @@ def main(argv: list[str]) -> None:
     os.environ.clear()
     os.environ.update(env)
 
-    users = sorted(v.partition(":")[0] for k, v in env.items() if k.startswith("SYNC_USER"))
+    users = sorted(
+        v.partition(":")[0] for k, v in env.items() if k.startswith("SYNC_USER")
+    )
     hosts = lan_addresses() if args.host in ("0.0.0.0", "::") else [args.host]
     print("Anki sync server")
     print(f"  accounts: {', '.join(users)}")
@@ -103,7 +138,10 @@ def main(argv: list[str]) -> None:
     print("  In AnkiDroid / Anki / AnkiTUI, set the sync server to:")
     for host in hosts or ["<this computer's IP>"]:
         print(f"    http://{host}:{args.port}/")
-    print("  (on the same machine: http://127.0.0.1:%d/)  Press Ctrl+C to stop.\n" % args.port)
+    print(
+        "  (on the same machine: http://127.0.0.1:%d/)  Press Ctrl+C to stop.\n"
+        % args.port
+    )
     sys.stdout.flush()
     try:
         run_sync_server()

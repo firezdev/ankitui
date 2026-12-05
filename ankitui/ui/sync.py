@@ -17,7 +17,7 @@ from ..core.sync import (
     MediaSyncer,
     SyncError,
     login,
-    media_db_path,
+    media_db_path
 )
 from ..core import ankilib_sync
 from .icons import icon
@@ -26,7 +26,10 @@ from .settings import save_settings
 
 def use_anki_library(app) -> bool:
     """Sync with the official anki library when installed, unless the built-in client was chosen."""
-    return app.settings.get("sync_backend", "auto") != "builtin" and ankilib_sync.available()
+    return (
+        app.settings.get("sync_backend", "auto") != "builtin"
+        and ankilib_sync.available()
+    )
 
 
 def sync_auth(app) -> dict | None:
@@ -35,7 +38,11 @@ def sync_auth(app) -> dict | None:
 
 
 def store_auth(app, username: str, hkey: str, endpoint: str | None) -> None:
-    app.settings["sync"] = {"username": username, "hkey": hkey, "endpoint": endpoint or None}
+    app.settings["sync"] = {
+        "username": username,
+        "hkey": hkey,
+        "endpoint": endpoint or None
+    }
     save_settings(app.settings)
 
 
@@ -58,14 +65,22 @@ class LoginScreen(ModalScreen[bool]):
             yield Static(
                 "Use your AnkiWeb account (the same one as in Anki desktop or AnkiDroid). "
                 "Don't have one? Sign up for free at https://ankiweb.net.",
-                classes="opt-help",
+                classes="opt-help"
             )
             yield Label("AnkiWeb ID (email)")
-            yield Input(auth.get("username", ""), placeholder="you@example.com", id="username")
+            yield Input(
+                auth.get("username", ""), placeholder="you@example.com", id="username"
+            )
             yield Label("Password")
             yield Input("", password=True, id="password")
-            yield Checkbox("Use a self-hosted sync server", bool(auth.get("endpoint")), id="custom")
-            yield Input(auth.get("endpoint") or "", placeholder="https://example.com/", id="endpoint")
+            yield Checkbox(
+                "Use a self-hosted sync server", bool(auth.get("endpoint")), id="custom"
+            )
+            yield Input(
+                auth.get("endpoint") or "",
+                placeholder="https://example.com/",
+                id="endpoint"
+            )
             yield Static("", id="login-error")
             yield LoadingIndicator(id="login-busy")
             with Horizontal(classes="dialog-buttons"):
@@ -91,7 +106,9 @@ class LoginScreen(ModalScreen[bool]):
         if self.query_one("#custom", Checkbox).value:
             endpoint = self.query_one("#endpoint", Input).value.strip() or None
         if not username or not password:
-            self.query_one("#login-error", Static).update(Text("Please enter your AnkiWeb ID and password.", style="red"))
+            self.query_one("#login-error", Static).update(
+                Text("Please enter your AnkiWeb ID and password.", style="red")
+            )
             return
         self.query_one("#login-busy").display = True
         self.query_one("#login", Button).disabled = True
@@ -147,11 +164,19 @@ class FullSyncChoice(ModalScreen[str | None]):
                 "(for example after a note type was modified, or on the first sync).\n\n"
                 "Choose which copy to keep. The other one will be overwritten, and any changes "
                 "made only there since the last sync will be lost.",
-                classes="dialog-body",
+                classes="dialog-body"
             )
             with Horizontal(classes="dialog-buttons"):
-                yield Button(icon("export") + "Upload to AnkiWeb", id="upload", disabled=not self.upload_ok)
-                yield Button(icon("import") + "Download from AnkiWeb", id="download", disabled=not self.download_ok)
+                yield Button(
+                    icon("export") + "Upload to AnkiWeb",
+                    id="upload",
+                    disabled=not self.upload_ok
+                )
+                yield Button(
+                    icon("import") + "Download from AnkiWeb",
+                    id="download",
+                    disabled=not self.download_ok
+                )
                 yield Button("Cancel", id="cancel")
 
     def on_mount(self) -> None:
@@ -186,7 +211,10 @@ class SyncScreen(ModalScreen[bool]):
     def compose(self) -> ComposeResult:
         auth = sync_auth(self.app) or {}
         with Vertical(classes="dialog"):
-            yield Label(icon("sync") + f"Syncing as {auth.get('username', '?')}", classes="dialog-title")
+            yield Label(
+                icon("sync") + f"Syncing as {auth.get('username', '?')}",
+                classes="dialog-title"
+            )
             yield LoadingIndicator(id="sync-busy")
             with VerticalScroll(id="sync-log"):
                 yield Static("", id="sync-messages")
@@ -214,13 +242,17 @@ class SyncScreen(ModalScreen[bool]):
     def _lib_collection_sync(self) -> None:
         try:
             hkey, endpoint = self._auth()
-            self.session = ankilib_sync.AnkiLibSession(self.app.collection_path, hkey, endpoint, self._progress)
+            self.session = ankilib_sync.AnkiLibSession(
+                self.app.collection_path, hkey, endpoint, self._progress
+            )
             result = self.session.sync_collection()
         except SyncError as err:
             self.app.call_from_thread(self._error, err)
             return
         except Exception as err:
-            self.app.call_from_thread(self._error, SyncError(f"{type(err).__name__}: {err}"))
+            self.app.call_from_thread(
+                self._error, SyncError(f"{type(err).__name__}: {err}")
+            )
             return
         self.app.call_from_thread(self._after_collection_sync, result, endpoint)
 
@@ -245,7 +277,9 @@ class SyncScreen(ModalScreen[bool]):
             self.app.call_from_thread(self._error, err)
             return
         except Exception as err:
-            self.app.call_from_thread(self._error, SyncError(f"{type(err).__name__}: {err}"))
+            self.app.call_from_thread(
+                self._error, SyncError(f"{type(err).__name__}: {err}")
+            )
             return
         self.app.call_from_thread(self._after_collection_sync, result, client.endpoint)
 
@@ -263,7 +297,11 @@ class SyncScreen(ModalScreen[bool]):
             else:
                 self.app.push_screen(
                     FullSyncChoice(result.upload_ok, result.download_ok),
-                    lambda choice: self._run_full(choice, result.media_usn) if choice else self._finish(False),
+                    lambda choice: (
+                        self._run_full(choice, result.media_usn)
+                        if choice
+                        else self._finish(False)
+                    )
                 )
             return
         if self.use_library:
@@ -274,13 +312,16 @@ class SyncScreen(ModalScreen[bool]):
         else:
             stats = result.stats
             self.log_line(
-                icon("check") + f"Collection synced (sent {stats.get('sent', 0)}, received {stats.get('received', 0)}).",
-                "green",
+                icon("check")
+                + f"Collection synced (sent {stats.get('sent', 0)}, received {stats.get('received', 0)}).",
+                "green"
             )
         self._run_media(result.media_usn)
 
     def _run_full(self, direction: str, media_usn: int | None) -> None:
-        self.log_line(f"Full {'upload' if direction == 'upload' else 'download'}...", "bold")
+        self.log_line(
+            f"Full {'upload' if direction == 'upload' else 'download'}...", "bold"
+        )
         self._full_worker(direction, media_usn)
 
     @work(thread=True, exclusive=True, group="sync")
@@ -292,7 +333,9 @@ class SyncScreen(ModalScreen[bool]):
                 self.app.call_from_thread(self._error, err)
                 return
             except Exception as err:
-                self.app.call_from_thread(self._error, SyncError(f"{type(err).__name__}: {err}"))
+                self.app.call_from_thread(
+                    self._error, SyncError(f"{type(err).__name__}: {err}")
+                )
                 return
             self.app.call_from_thread(self._after_full, direction, media_usn)
             return
@@ -308,7 +351,9 @@ class SyncScreen(ModalScreen[bool]):
                 self.app.call_from_thread(self.app.open_collection)
             return
         except Exception as err:
-            self.app.call_from_thread(self._error, SyncError(f"{type(err).__name__}: {err}"))
+            self.app.call_from_thread(
+                self._error, SyncError(f"{type(err).__name__}: {err}")
+            )
             return
         self.app.call_from_thread(self._after_full, direction, media_usn)
 
@@ -317,7 +362,9 @@ class SyncScreen(ModalScreen[bool]):
             if not self.use_library:
                 self.app.open_collection()
             self.collection_replaced = True
-            self.log_line(icon("check") + "Collection downloaded from AnkiWeb.", "green")
+            self.log_line(
+                icon("check") + "Collection downloaded from AnkiWeb.", "green"
+            )
         else:
             self.log_line(icon("check") + "Collection uploaded to AnkiWeb.", "green")
         self._run_media(media_usn)
@@ -334,20 +381,28 @@ class SyncScreen(ModalScreen[bool]):
             try:
                 self.session.sync_media()
             except Exception as err:
-                self.app.call_from_thread(self.log_line, f"Media sync failed: {err}", "red")
+                self.app.call_from_thread(
+                    self.log_line, f"Media sync failed: {err}", "red"
+                )
             else:
-                self.app.call_from_thread(self.log_line, icon("check") + "Media synced.", "green")
+                self.app.call_from_thread(
+                    self.log_line, icon("check") + "Media synced.", "green"
+                )
             self.app.call_from_thread(self._finish, True)
             return
         col = self.app.col
         try:
-            stats = MediaSyncer(col.media_dir, media_db_path(col), self._client(), self._progress).sync(media_usn)
+            stats = MediaSyncer(
+                col.media_dir, media_db_path(col), self._client(), self._progress
+            ).sync(media_usn)
         except SyncError as err:
             self.app.call_from_thread(self.log_line, f"Media sync failed: {err}", "red")
             self.app.call_from_thread(self._finish, True)
             return
         except Exception as err:
-            self.app.call_from_thread(self.log_line, f"Media sync failed: {type(err).__name__}: {err}", "red")
+            self.app.call_from_thread(
+                self.log_line, f"Media sync failed: {type(err).__name__}: {err}", "red"
+            )
             self.app.call_from_thread(self._finish, True)
             return
         changed = stats["downloaded"] + stats["uploaded"] + stats["deleted"]
@@ -364,9 +419,14 @@ class SyncScreen(ModalScreen[bool]):
         self.log_line(icon("times") + str(err), "bold red")
         if err.kind == "auth":
             logout(self.app)
-            self.log_line("You have been logged out. Press y to log in again.", "yellow")
+            self.log_line(
+                "You have been logged out. Press y to log in again.", "yellow"
+            )
         elif err.kind == "sanity":
-            self.log_line("The next sync will ask you to upload or download the whole collection.", "yellow")
+            self.log_line(
+                "The next sync will ask you to upload or download the whole collection.",
+                "yellow"
+            )
         self._finish(False)
 
     def _finish(self, ok: bool) -> None:

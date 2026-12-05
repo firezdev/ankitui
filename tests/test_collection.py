@@ -49,8 +49,12 @@ def test_render(col):
 
 def test_cloze_render():
     text = "{{c1::Paris::city}} is in {{c2::France}}"
-    assert render_cloze(text, 0, True) == '<span class="cloze">[city]</span> is in France'
-    assert render_cloze(text, 1, False) == 'Paris is in <span class="cloze">France</span>'
+    assert (
+        render_cloze(text, 0, True) == '<span class="cloze">[city]</span> is in France'
+    )
+    assert (
+        render_cloze(text, 1, False) == 'Paris is in <span class="cloze">France</span>'
+    )
 
 
 def test_duplicates(col):

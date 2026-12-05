@@ -4,7 +4,12 @@ import zipfile
 
 from ankitui.core import Collection, consts
 from ankitui.core.exporting import export_apkg, export_colpkg, export_notes_text
-from ankitui.core.importing import TextImportOptions, import_apkg, import_colpkg, import_text
+from ankitui.core.importing import (
+    TextImportOptions,
+    import_apkg,
+    import_colpkg,
+    import_text
+)
 
 from conftest import FIXTURES, add_basic, answer_next
 
@@ -14,7 +19,11 @@ def test_import_modern_apkg(col):
     assert res.notes_added == 6 and res.cards_added == 7 and res.media_added == 1
     did = col.deck_id_by_name("Lang::French")
     conf = col.config_for_deck(did)
-    assert conf["name"] == "Fast" and conf["new"]["delays"] == [1.0, 5.0, 15.0] and conf["new"]["perDay"] == 7
+    assert (
+        conf["name"] == "Fast"
+        and conf["new"]["delays"] == [1.0, 5.0, 15.0]
+        and conf["new"]["perDay"] == 7
+    )
     assert os.path.exists(os.path.join(col.media_dir, "cat.png"))
     counts = col.sched.deck_counts(did)
     assert (counts.new, counts.learning) == (3, 3)
@@ -56,7 +65,9 @@ def test_apkg_roundtrip(col, tmp_path):
     other = Collection(str(tmp_path / "other" / "c.anki2"))
     res = import_apkg(other, out)
     assert res.notes_added == 4 and res.media_added == 1 and res.revlog_added == 1
-    reviewed = other.db.execute("SELECT count() FROM cards WHERE type = 2").fetchone()[0]
+    reviewed = other.db.execute("SELECT count() FROM cards WHERE type = 2").fetchone()[
+        0
+    ]
     assert reviewed == 1
     other.close()
 
@@ -85,12 +96,19 @@ def test_colpkg_export(col, tmp_path):
 
 def test_text_roundtrip(col, tmp_path):
     src = tmp_path / "in.txt"
-    src.write_text("#separator:tab\n#tags column:3\nchat\tcat\tanimal\nchien\tdog\tanimal\n\tempty\n", encoding="utf-8")
+    src.write_text(
+        "#separator:tab\n#tags column:3\nchat\tcat\tanimal\nchien\tdog\tanimal\n\tempty\n",
+        encoding="utf-8"
+    )
     nt = col.notetype_by_name("Basic")
-    res = import_text(col, str(src), TextImportOptions(notetype_id=int(nt["id"]), deck_id=1))
+    res = import_text(
+        col, str(src), TextImportOptions(notetype_id=int(nt["id"]), deck_id=1)
+    )
     assert res.notes_added == 2 and res.notes_skipped == 1
     assert len(col.find_cards("tag:animal")) == 2
-    res = import_text(col, str(src), TextImportOptions(notetype_id=int(nt["id"]), deck_id=1))
+    res = import_text(
+        col, str(src), TextImportOptions(notetype_id=int(nt["id"]), deck_id=1)
+    )
     assert res.notes_added == 0
     out = tmp_path / "out.txt"
     assert export_notes_text(col, str(out)) == 2
@@ -101,6 +119,8 @@ def test_csv_autodetect(col, tmp_path):
     src = tmp_path / "in.csv"
     src.write_text('front,back\n"a, b",c\n', encoding="utf-8")
     nt = col.notetype_by_name("Basic")
-    res = import_text(col, str(src), TextImportOptions(notetype_id=int(nt["id"]), deck_id=1))
+    res = import_text(
+        col, str(src), TextImportOptions(notetype_id=int(nt["id"]), deck_id=1)
+    )
     assert res.notes_added == 2
     assert len(col.find_cards('"front:a, b"')) == 1

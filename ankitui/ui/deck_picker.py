@@ -65,7 +65,7 @@ class DeckPickerScreen(Screen):
         Binding("u,ctrl+z", "undo", "Undo", show=False),
         Binding("comma,m", "settings", "Settings", key_display=","),
         Binding("f5", "refresh", "Refresh", show=False),
-        Binding("q", "app.quit", "Quit"),
+        Binding("q", "app.quit", "Quit")
     ]
 
     def compose(self) -> ComposeResult:
@@ -91,9 +91,21 @@ class DeckPickerScreen(Screen):
         table = self.query_one(DataTable)
         table.clear(columns=True)
         table.add_column(icon("deck") + "Deck", key="deck")
-        table.add_column(Text(icon("new") + "New", justify="right", style=NEW_COLOR), key="new", width=7)
-        table.add_column(Text(icon("learn") + "Learn", justify="right", style=LEARN_COLOR), key="learn", width=8)
-        table.add_column(Text(icon("review") + "Due", justify="right", style=REVIEW_COLOR), key="due", width=7)
+        table.add_column(
+            Text(icon("new") + "New", justify="right", style=NEW_COLOR),
+            key="new",
+            width=7
+        )
+        table.add_column(
+            Text(icon("learn") + "Learn", justify="right", style=LEARN_COLOR),
+            key="learn",
+            width=8
+        )
+        table.add_column(
+            Text(icon("review") + "Due", justify="right", style=REVIEW_COLOR),
+            key="due",
+            width=7
+        )
 
     def on_screen_resume(self) -> None:
         self.refresh_decks()
@@ -125,14 +137,24 @@ class DeckPickerScreen(Screen):
                 ico = "deck"
             if node.filtered:
                 ico = "filtered"
-            label.append(icon(ico), style="cyan" if node.filtered else "gold3" if node.children else "grey70")
-            label.append(node.name, style="italic cyan" if node.filtered else ("bold" if depth == 0 else ""))
+            label.append(
+                icon(ico),
+                style="cyan"
+                if node.filtered
+                else "gold3"
+                if node.children
+                else "grey70"
+            )
+            label.append(
+                node.name,
+                style="italic cyan" if node.filtered else ("bold" if depth == 0 else "")
+            )
             table.add_row(
                 label,
                 count_cell(node.new, NEW_COLOR),
                 count_cell(node.learn, LEARN_COLOR),
                 count_cell(node.review, REVIEW_COLOR),
-                key=str(node.did),
+                key=str(node.did)
             )
             self._rows.append(node.did)
             if not node.collapsed:
@@ -165,7 +187,9 @@ class DeckPickerScreen(Screen):
             text.append("nothing studied yet", style="dim")
         text.append("    ")
         if cal.current_streak:
-            text.append(icon("fire") + f"{cal.current_streak}-day streak", style="bold orange1")
+            text.append(
+                icon("fire") + f"{cal.current_streak}-day streak", style="bold orange1"
+            )
             text.append("    ")
         text.append("Due now: ", style="bold")
         text.append_text(counts_text(new, learn, review, sep="  "))
@@ -204,7 +228,9 @@ class DeckPickerScreen(Screen):
         if deck is None:
             panel.update("")
             return
-        panel.border_title = icon("filtered" if deck["dyn"] else "deck") + deck["name"].split("::")[-1]
+        panel.border_title = (
+            icon("filtered" if deck["dyn"] else "deck") + deck["name"].split("::")[-1]
+        )
         stats = Stats(self.col, did)
         counts = stats.card_counts()
         due = stats.future_due(2)
@@ -215,7 +241,7 @@ class DeckPickerScreen(Screen):
             ("Learning", counts.learning + counts.relearning, "dark_orange"),
             ("Young", counts.young, "#a3e635"),
             ("Mature", counts.mature, "#16a34a"),
-            ("Suspended", counts.suspended + counts.buried, "yellow3"),
+            ("Suspended", counts.suspended + counts.buried, "yellow3")
         ]
         grid = Table.grid(padding=(0, 1))
         grid.add_column()
@@ -251,7 +277,9 @@ class DeckPickerScreen(Screen):
         if not table.row_count:
             return None
         try:
-            return int(table.coordinate_to_cell_key(table.cursor_coordinate).row_key.value)
+            return int(
+                table.coordinate_to_cell_key(table.cursor_coordinate).row_key.value
+            )
         except Exception:
             return None
 
@@ -313,7 +341,9 @@ class DeckPickerScreen(Screen):
                 return
             self.refresh_decks(did)
 
-        self.app.push_screen(PromptDialog("Create Deck", "Deck name (use :: for subdecks):"), done)
+        self.app.push_screen(
+            PromptDialog("Create Deck", "Deck name (use :: for subdecks):"), done
+        )
 
     def action_new_filtered(self) -> None:
         from .filtered_deck import FilteredDeckScreen
@@ -325,7 +355,9 @@ class DeckPickerScreen(Screen):
         if did is None:
             return
         if self.col.get_deck(did)["dyn"]:
-            self.notify("Custom study is not available for filtered decks.", severity="warning")
+            self.notify(
+                "Custom study is not available for filtered decks.", severity="warning"
+            )
             return
         from .custom_study import CustomStudyScreen
 
@@ -348,7 +380,9 @@ class DeckPickerScreen(Screen):
         if deck["dyn"]:
             from .filtered_deck import FilteredDeckScreen
 
-            self.app.push_screen(FilteredDeckScreen(did), lambda _: self.refresh_decks())
+            self.app.push_screen(
+                FilteredDeckScreen(did), lambda _: self.refresh_decks()
+            )
             return
         from .deck_options import DeckOptionsScreen
 
@@ -370,7 +404,9 @@ class DeckPickerScreen(Screen):
                 return
             self.refresh_decks(did)
 
-        self.app.push_screen(PromptDialog("Rename Deck", "New name:", deck["name"]), done)
+        self.app.push_screen(
+            PromptDialog("Rename Deck", "New name:", deck["name"]), done
+        )
 
     def action_delete(self) -> None:
         did = self.selected_did()
@@ -381,7 +417,9 @@ class DeckPickerScreen(Screen):
         if deck["dyn"]:
             msg = f"Delete filtered deck '{deck['name']}'? Its cards will return to their original decks."
         else:
-            n = self.col.db.execute(f"SELECT count() FROM cards WHERE did IN ({ids}) OR odid IN ({ids})").fetchone()[0]
+            n = self.col.db.execute(
+                f"SELECT count() FROM cards WHERE did IN ({ids}) OR odid IN ({ids})"
+            ).fetchone()[0]
             msg = f"Delete deck '{deck['name']}' including its subdecks and {n} card(s)? This cannot be undone."
 
         def done(ok: bool) -> None:
@@ -390,7 +428,9 @@ class DeckPickerScreen(Screen):
                 self.notify(f"Deleted {deck['name']}")
                 self.refresh_decks()
 
-        self.app.push_screen(ConfirmDialog("Delete Deck", msg, yes="Delete", danger=True), done)
+        self.app.push_screen(
+            ConfirmDialog("Delete Deck", msg, yes="Delete", danger=True), done
+        )
 
     def action_toggle_collapse(self) -> None:
         did = self.selected_did()

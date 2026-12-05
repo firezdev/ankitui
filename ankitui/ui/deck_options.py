@@ -10,7 +10,16 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, VerticalScroll
 from textual.screen import Screen
-from textual.widgets import Button, Checkbox, Footer, Header, Input, Label, Select, Static
+from textual.widgets import (
+    Button,
+    Checkbox,
+    Footer,
+    Header,
+    Input,
+    Label,
+    Select,
+    Static
+)
 
 from ..core import consts
 from ..core.deckconf import LIMITS
@@ -53,19 +62,19 @@ GATHER = [
     ("Ascending position", consts.NEW_GATHER_LOWEST_POSITION),
     ("Descending position", consts.NEW_GATHER_HIGHEST_POSITION),
     ("Random notes", consts.NEW_GATHER_RANDOM_NOTES),
-    ("Random cards", consts.NEW_GATHER_RANDOM_CARDS),
+    ("Random cards", consts.NEW_GATHER_RANDOM_CARDS)
 ]
 SORT = [
     ("Card type, then order gathered", consts.NEW_SORT_TEMPLATE),
     ("Order gathered", consts.NEW_SORT_NO_SORT),
     ("Card type, then random", consts.NEW_SORT_TEMPLATE_THEN_RANDOM),
     ("Random note, then card type", consts.NEW_SORT_RANDOM_NOTE_THEN_TEMPLATE),
-    ("Random", consts.NEW_SORT_RANDOM_CARD),
+    ("Random", consts.NEW_SORT_RANDOM_CARD)
 ]
 MIX = [
     ("Mix with reviews", consts.MIX_WITH_REVIEWS),
     ("Show after reviews", consts.MIX_AFTER_REVIEWS),
-    ("Show before reviews", consts.MIX_BEFORE_REVIEWS),
+    ("Show before reviews", consts.MIX_BEFORE_REVIEWS)
 ]
 REVIEW_ORDER = [
     ("Due date, then random", consts.REVIEW_ORDER_DAY),
@@ -78,24 +87,69 @@ REVIEW_ORDER = [
     ("Relative overdueness", consts.REVIEW_ORDER_RELATIVE_OVERDUENESS),
     ("Random", consts.REVIEW_ORDER_RANDOM),
     ("Order added", consts.REVIEW_ORDER_ADDED),
-    ("Reverse order added", consts.REVIEW_ORDER_REVERSE_ADDED),
+    ("Reverse order added", consts.REVIEW_ORDER_REVERSE_ADDED)
 ]
 
 # (option id, label, getter, kind)
 NUMBER_FIELDS = [
     ("new_per_day", "New cards/day", lambda c: c["new"]["perDay"], "int"),
     ("reviews_per_day", "Maximum reviews/day", lambda c: c["rev"]["perDay"], "int"),
-    ("graduating_interval_good", "Graduating interval (days)", lambda c: c["new"]["ints"][0], "int"),
-    ("graduating_interval_easy", "Easy interval (days)", lambda c: c["new"]["ints"][1], "int"),
-    ("minimum_lapse_interval", "Minimum interval (days)", lambda c: c["lapse"]["minInt"], "int"),
-    ("leech_threshold", "Leech threshold (lapses)", lambda c: c["lapse"]["leechFails"], "int"),
-    ("maximum_review_interval", "Maximum interval (days)", lambda c: c["rev"]["maxIvl"], "int"),
-    ("initial_ease", "Starting ease", lambda c: c["new"]["initialFactor"] / 1000, "float"),
+    (
+        "graduating_interval_good",
+        "Graduating interval (days)",
+        lambda c: c["new"]["ints"][0],
+        "int"
+    ),
+    (
+        "graduating_interval_easy",
+        "Easy interval (days)",
+        lambda c: c["new"]["ints"][1],
+        "int"
+    ),
+    (
+        "minimum_lapse_interval",
+        "Minimum interval (days)",
+        lambda c: c["lapse"]["minInt"],
+        "int"
+    ),
+    (
+        "leech_threshold",
+        "Leech threshold (lapses)",
+        lambda c: c["lapse"]["leechFails"],
+        "int"
+    ),
+    (
+        "maximum_review_interval",
+        "Maximum interval (days)",
+        lambda c: c["rev"]["maxIvl"],
+        "int"
+    ),
+    (
+        "initial_ease",
+        "Starting ease",
+        lambda c: c["new"]["initialFactor"] / 1000,
+        "float"
+    ),
     ("easy_multiplier", "Easy bonus", lambda c: c["rev"]["ease4"], "float"),
     ("interval_multiplier", "Interval modifier", lambda c: c["rev"]["ivlFct"], "float"),
-    ("hard_multiplier", "Hard interval", lambda c: c["rev"].get("hardFactor", 1.2), "float"),
-    ("lapse_multiplier", "New interval (after lapse)", lambda c: c["lapse"]["mult"], "float"),
-    ("cap_answer_time_to_secs", "Maximum answer seconds", lambda c: c.get("maxTaken", 60), "int"),
+    (
+        "hard_multiplier",
+        "Hard interval",
+        lambda c: c["rev"].get("hardFactor", 1.2),
+        "float"
+    ),
+    (
+        "lapse_multiplier",
+        "New interval (after lapse)",
+        lambda c: c["lapse"]["mult"],
+        "float"
+    ),
+    (
+        "cap_answer_time_to_secs",
+        "Maximum answer seconds",
+        lambda c: c.get("maxTaken", 60),
+        "int"
+    )
 ]
 
 
@@ -131,7 +185,7 @@ def _apply_number(conf: dict, key: str, value) -> None:
 class DeckOptionsScreen(Screen):
     BINDINGS = [
         Binding("escape", "close", "Close"),
-        Binding("ctrl+s", "save", "Save"),
+        Binding("ctrl+s", "save", "Save")
     ]
 
     def __init__(self, did: int):
@@ -150,7 +204,12 @@ class DeckOptionsScreen(Screen):
             yield Static(f"Options for deck: [b]{deck['name']}[/b]")
             with Horizontal(classes="opt-row"):
                 yield Label("Preset")
-                yield Select(self._preset_options(), allow_blank=False, value=int(self.conf["id"]), id="preset")
+                yield Select(
+                    self._preset_options(),
+                    allow_blank=False,
+                    value=int(self.conf["id"]),
+                    id="preset"
+                )
             with Horizontal(classes="opt-row"):
                 yield Button("Add preset", id="add-preset")
                 yield Button("Clone preset", id="clone-preset")
@@ -163,10 +222,18 @@ class DeckOptionsScreen(Screen):
             yield from self._number_row("reviews_per_day")
             with Horizontal(classes="opt-row"):
                 yield Label("New cards ignore review limit")
-                yield Checkbox("(applies to all decks)", bool(self.col.conf.get("newCardsIgnoreReviewLimit")), id="ignore-review-limit")
+                yield Checkbox(
+                    "(applies to all decks)",
+                    bool(self.col.conf.get("newCardsIgnoreReviewLimit")),
+                    id="ignore-review-limit"
+                )
             with Horizontal(classes="opt-row"):
                 yield Label("Apply limits of all parent decks")
-                yield Checkbox("(applies to all decks)", bool(self.col.conf.get("applyAllParentLimits")), id="parent-limits")
+                yield Checkbox(
+                    "(applies to all decks)",
+                    bool(self.col.conf.get("applyAllParentLimits")),
+                    id="parent-limits"
+                )
 
             yield Label("New Cards", classes="opt-section")
             with Horizontal(classes="opt-row"):
@@ -176,7 +243,11 @@ class DeckOptionsScreen(Screen):
             yield from self._number_row("graduating_interval_easy")
             with Horizontal(classes="opt-row"):
                 yield Label("Insertion order")
-                yield Select([("Sequential", 1), ("Random", 0)], allow_blank=False, id="insert-order")
+                yield Select(
+                    [("Sequential", 1), ("Random", 0)],
+                    allow_blank=False,
+                    id="insert-order"
+                )
 
             yield Label("Lapses", classes="opt-section")
             with Horizontal(classes="opt-row"):
@@ -186,7 +257,14 @@ class DeckOptionsScreen(Screen):
             yield from self._number_row("leech_threshold")
             with Horizontal(classes="opt-row"):
                 yield Label("Leech action")
-                yield Select([("Tag only", consts.LEECH_TAG_ONLY), ("Suspend card", consts.LEECH_SUSPEND)], allow_blank=False, id="leech-action")
+                yield Select(
+                    [
+                        ("Tag only", consts.LEECH_TAG_ONLY),
+                        ("Suspend card", consts.LEECH_SUSPEND)
+                    ],
+                    allow_blank=False,
+                    id="leech-action"
+                )
 
             yield Label("Display Order", classes="opt-section")
             for ident, label, options in (
@@ -194,7 +272,7 @@ class DeckOptionsScreen(Screen):
                 ("sort", "New card sort order", SORT),
                 ("new-mix", "New/review order", MIX),
                 ("day-mix", "Interday learning/review order", MIX),
-                ("review-order", "Review sort order", REVIEW_ORDER),
+                ("review-order", "Review sort order", REVIEW_ORDER)
             ):
                 with Horizontal(classes="opt-row"):
                     yield Label(label)
@@ -213,7 +291,7 @@ class DeckOptionsScreen(Screen):
                 "interval_multiplier",
                 "hard_multiplier",
                 "lapse_multiplier",
-                "cap_answer_time_to_secs",
+                "cap_answer_time_to_secs"
             ):
                 yield from self._number_row(key)
 
@@ -231,7 +309,9 @@ class DeckOptionsScreen(Screen):
         out = []
         for c in self.col.all_configs():
             n = len(self.col.decks_using_config(int(c["id"])))
-            out.append((f"{c['name']} (used by {n} deck{'s' if n != 1 else ''})", int(c["id"])))
+            out.append(
+                (f"{c['name']} (used by {n} deck{'s' if n != 1 else ''})", int(c["id"]))
+            )
         return out
 
     def _number_row(self, key: str):
@@ -252,10 +332,18 @@ class DeckOptionsScreen(Screen):
             self.query_one(f"#num-{key}", Input).value = (
                 str(int(value)) if kind == "int" else f"{float(value):g}"
             )
-        self.query_one("#learn-steps", Input).value = format_steps(conf["new"]["delays"])
-        self.query_one("#relearn-steps", Input).value = format_steps(conf["lapse"]["delays"])
-        self.query_one("#insert-order", Select).value = 0 if conf["new"].get("order", 1) == 0 else 1
-        self.query_one("#leech-action", Select).value = conf["lapse"].get("leechAction", 1)
+        self.query_one("#learn-steps", Input).value = format_steps(
+            conf["new"]["delays"]
+        )
+        self.query_one("#relearn-steps", Input).value = format_steps(
+            conf["lapse"]["delays"]
+        )
+        self.query_one("#insert-order", Select).value = (
+            0 if conf["new"].get("order", 1) == 0 else 1
+        )
+        self.query_one("#leech-action", Select).value = conf["lapse"].get(
+            "leechAction", 1
+        )
         self.query_one("#gather", Select).value = conf.get("newGatherPriority", 0)
         self.query_one("#sort", Select).value = conf.get("newSortOrder", 0)
         self.query_one("#new-mix", Select).value = conf.get("newMix", 0)
@@ -263,7 +351,9 @@ class DeckOptionsScreen(Screen):
         self.query_one("#review-order", Select).value = conf.get("reviewOrder", 0)
         self.query_one("#bury-new", Checkbox).value = bool(conf["new"].get("bury"))
         self.query_one("#bury-review", Checkbox).value = bool(conf["rev"].get("bury"))
-        self.query_one("#bury-interday", Checkbox).value = bool(conf.get("buryInterdayLearning"))
+        self.query_one("#bury-interday", Checkbox).value = bool(
+            conf.get("buryInterdayLearning")
+        )
         n = len(self.col.decks_using_config(int(conf["id"])))
         self.query_one("#preset-usage", Static).update(
             f"Changes to this preset affect {n} deck{'s' if n != 1 else ''}."
@@ -282,7 +372,9 @@ class DeckOptionsScreen(Screen):
                 raise ValueError(f"{label} must be between {lo} and {hi}")
             _apply_number(conf, key, value)
         conf["new"]["delays"] = parse_steps(self.query_one("#learn-steps", Input).value)
-        conf["lapse"]["delays"] = parse_steps(self.query_one("#relearn-steps", Input).value)
+        conf["lapse"]["delays"] = parse_steps(
+            self.query_one("#relearn-steps", Input).value
+        )
         conf["new"]["order"] = self.query_one("#insert-order", Select).value
         conf["lapse"]["leechAction"] = self.query_one("#leech-action", Select).value
         conf["newGatherPriority"] = self.query_one("#gather", Select).value
@@ -331,7 +423,9 @@ class DeckOptionsScreen(Screen):
                 self._refresh_presets(int(conf["id"]))
                 self.load_conf(conf)
 
-        self.app.push_screen(PromptDialog("Clone Preset", "Name:", self.conf["name"] + " copy"), done)
+        self.app.push_screen(
+            PromptDialog("Clone Preset", "Name:", self.conf["name"] + " copy"), done
+        )
 
     @on(Button.Pressed, "#rename-preset")
     def rename_preset(self) -> None:
@@ -343,7 +437,9 @@ class DeckOptionsScreen(Screen):
                 self.col.save_config(stored)
                 self._refresh_presets(int(self.conf["id"]))
 
-        self.app.push_screen(PromptDialog("Rename Preset", "Name:", self.conf["name"]), done)
+        self.app.push_screen(
+            PromptDialog("Rename Preset", "Name:", self.conf["name"]), done
+        )
 
     @on(Button.Pressed, "#delete-preset")
     def delete_preset(self) -> None:
@@ -360,8 +456,13 @@ class DeckOptionsScreen(Screen):
 
         n = len(self.col.decks_using_config(cid))
         self.app.push_screen(
-            ConfirmDialog("Delete Preset", f"Delete preset '{self.conf['name']}'? {n} deck(s) will revert to Default.", danger=True, yes="Delete"),
-            done,
+            ConfirmDialog(
+                "Delete Preset",
+                f"Delete preset '{self.conf['name']}'? {n} deck(s) will revert to Default.",
+                danger=True,
+                yes="Delete"
+            ),
+            done
         )
 
     @on(Button.Pressed, "#save")
@@ -375,8 +476,12 @@ class DeckOptionsScreen(Screen):
         deck = self.col.get_deck(self.did)
         deck["conf"] = int(conf["id"])
         deck["desc"] = self.query_one("#deck-desc", Input).value
-        self.col.conf["newCardsIgnoreReviewLimit"] = self.query_one("#ignore-review-limit", Checkbox).value
-        self.col.conf["applyAllParentLimits"] = self.query_one("#parent-limits", Checkbox).value
+        self.col.conf["newCardsIgnoreReviewLimit"] = self.query_one(
+            "#ignore-review-limit", Checkbox
+        ).value
+        self.col.conf["applyAllParentLimits"] = self.query_one(
+            "#parent-limits", Checkbox
+        ).value
         self.col.save_deck(deck)
         self.col.sched.clear_queues()
         self.notify("Options saved")

@@ -9,9 +9,7 @@ import re
 import string
 import time
 
-_BASE91_TABLE = (
-    string.ascii_letters + string.digits + "!#$%&()*+,-./:;<=>?@[]^_`{|}~"
-)
+_BASE91_TABLE = string.ascii_letters + string.digits + "!#$%&()*+,-./:;<=>?@[]^_`{|}~"
 
 
 def int_time(scale: int = 1) -> int:

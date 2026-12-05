@@ -26,7 +26,12 @@ class StatsPlot(PlotWidget):
     would never reach the scrollable stats page.
     """
 
-    def stacked_bar(self, x: Sequence[float], layers: list[tuple[list[float], str]], width: float = 1.0) -> None:
+    def stacked_bar(
+        self,
+        x: Sequence[float],
+        layers: list[tuple[list[float], str]],
+        width: float = 1.0
+    ) -> None:
         totals = layers[-1][0] if layers else [0.0] * len(x)
         x_values = np.array(x, dtype=float)
         self._datasets.append(
@@ -36,7 +41,7 @@ class StatsPlot(PlotWidget):
                 width=np.full_like(x_values, width),
                 bar_style="white",
                 hires_mode=HiResMode.HALFBLOCK,
-                layers=layers,
+                layers=layers
             )
         )
         self._labels.append(None)
@@ -76,7 +81,9 @@ class StatsPlot(PlotWidget):
             for row in {h // 2 for h in halves}:
                 upper, lower = halves.get(2 * row), halves.get(2 * row + 1)
                 if upper and lower:
-                    char, style = ("█", upper) if upper == lower else ("▀", f"{upper} on {lower}")
+                    char, style = (
+                        ("█", upper) if upper == lower else ("▀", f"{upper} on {lower}")
+                    )
                 elif upper:
                     char, style = "▀", upper
                 else:
@@ -111,7 +118,7 @@ def stacked_bars(
     plot: StatsPlot,
     x: Sequence[float],
     series: Sequence[tuple[Sequence[float], str]],
-    x_limits: tuple[float, float] | None = None,
+    x_limits: tuple[float, float] | None = None
 ) -> None:
     """Draw stacked bars: series are listed bottom first, as (values, colour)."""
     plot.clear()
@@ -132,12 +139,20 @@ def stacked_bars(
         plot.set_xlimits(min(x) - 0.5, max(x) + 0.5)
 
 
-def category_bars(plot: PlotWidget, labels: Sequence[str], values: Sequence[float], color: str) -> None:
+def category_bars(
+    plot: PlotWidget, labels: Sequence[str], values: Sequence[float], color: str
+) -> None:
     plot.clear()
     positions = list(range(1, len(labels) + 1))
     plot.set_x_formatter(CategoricalAxisFormatter(list(labels)))
     plot.set_xticks(positions)
-    plot.bar(positions, list(values), width=0.8, bar_style=color, hires_mode=HiResMode.HALFBLOCK)
+    plot.bar(
+        positions,
+        list(values),
+        width=0.8,
+        bar_style=color,
+        hires_mode=HiResMode.HALFBLOCK
+    )
     top = max(values) if values else 0
     plot.set_ylimits(0, top * 1.1 if top else 1)
     plot.set_xlimits(0.4, len(labels) + 0.6)

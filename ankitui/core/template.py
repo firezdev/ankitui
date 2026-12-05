@@ -118,7 +118,9 @@ def render_cloze(text: str, ord_: int, question: bool) -> str:
 def cloze_answer_text(text: str, ord_: int) -> str:
     target = ord_ + 1
     return ", ".join(
-        strip_html(m.group(2)) for m in CLOZE_RE.finditer(text) if int(m.group(1)) == target
+        strip_html(m.group(2))
+        for m in CLOZE_RE.finditer(text)
+        if int(m.group(1)) == target
     )
 
 
@@ -134,7 +136,9 @@ def _kanji(text: str) -> str:
     return _FURIGANA_RE.sub(r"\1", text)
 
 
-def _apply_filters(name: str, filters: list[str], value: str, ctx: RenderContext) -> str:
+def _apply_filters(
+    name: str, filters: list[str], value: str, ctx: RenderContext
+) -> str:
     for flt in reversed(filters):
         flt = flt.strip()
         if flt == "text":
@@ -193,7 +197,9 @@ def _render_nodes(nodes: list[_Node], ctx: RenderContext) -> str:
             if node.kind == "section" and node.value.startswith("cloze:"):
                 # {{#cloze:Text}} is true if the field has the current cloze
                 fname = node.value.split(":", 1)[1]
-                nonempty = (ctx.card_ord + 1) in _cloze_numbers(ctx.fields.get(fname, ""))
+                nonempty = (ctx.card_ord + 1) in _cloze_numbers(
+                    ctx.fields.get(fname, "")
+                )
             if (node.kind == "section") == nonempty:
                 out.append(_render_nodes(node.children, ctx))
     return "".join(out)
@@ -213,7 +219,7 @@ def render_card(
     notetype: dict,
     template: dict,
     fields: dict[str, str],
-    card_ord: int,
+    card_ord: int
 ) -> RenderedCard:
     is_cloze = notetype.get("type") == 1
     try:
@@ -224,7 +230,9 @@ def render_card(
         return RenderedCard(msg, msg, True)
     qctx = RenderContext(fields, card_ord, is_cloze, question=True)
     question = _render_nodes(q_nodes, qctx)
-    actx = RenderContext(fields, card_ord, is_cloze, question=False, front_side=question)
+    actx = RenderContext(
+        fields, card_ord, is_cloze, question=False, front_side=question
+    )
     answer = _render_nodes(a_nodes, actx)
     if is_cloze and qctx.nonempty_used:
         # a cloze card needs its cloze number present in some field
@@ -238,11 +246,13 @@ def render_card(
         question_nonempty=qctx.nonempty_used,
         type_field=qctx.type_field or actx.type_field,
         type_cloze=qctx.type_cloze or actx.type_cloze,
-        css=notetype.get("css", ""),
+        css=notetype.get("css", "")
     )
 
 
-def template_is_nonempty(notetype: dict, template: dict, fields: dict[str, str], card_ord: int) -> bool:
+def template_is_nonempty(
+    notetype: dict, template: dict, fields: dict[str, str], card_ord: int
+) -> bool:
     try:
         nodes = _parse(template["qfmt"])
     except TemplateError:

@@ -3,7 +3,14 @@ import os
 import pytest
 
 from ankitui.core import Collection
-from ankitui.core.sync import CollectionSyncer, HttpSyncClient, MediaSyncer, SyncError, login, media_db_path
+from ankitui.core.sync import (
+    CollectionSyncer,
+    HttpSyncClient,
+    MediaSyncer,
+    SyncError,
+    login,
+    media_db_path
+)
 
 from conftest import add_basic, answer_next
 from fake_sync_server import FakeSyncServer
@@ -13,7 +20,11 @@ def test_login_and_transport():
     with FakeSyncServer() as srv:
         assert login("user", "pass", srv.url) == "HKEY"
         path, header, body = srv.requests[-1]
-        assert path == "sync/hostKey" and header["v"] == 11 and body == {"u": "user", "p": "pass"}
+        assert (
+            path == "sync/hostKey"
+            and header["v"] == 11
+            and body == {"u": "user", "p": "pass"}
+        )
         with pytest.raises(SyncError) as err:
             login("user", "wrong", srv.url)
         assert err.value.kind == "auth"
@@ -40,7 +51,9 @@ def test_full_sync_required(col):
 
 def test_media_sync_up_to_date(col):
     with FakeSyncServer() as srv:
-        stats = MediaSyncer(col.media_dir, media_db_path(col), HttpSyncClient("HKEY", srv.url)).sync()
+        stats = MediaSyncer(
+            col.media_dir, media_db_path(col), HttpSyncClient("HKEY", srv.url)
+        ).sync()
         assert stats == {"downloaded": 0, "uploaded": 0, "deleted": 0}
 
 
@@ -50,7 +63,9 @@ def test_pending_changes_bump_mod(col):
     add_basic(col, "q")
     col.mod = col.ls
     col.save(bump_mod=False)
-    meta = CollectionSyncer(col, HttpSyncClient("HKEY", "http://127.0.0.1:1/")).local_meta()
+    meta = CollectionSyncer(
+        col, HttpSyncClient("HKEY", "http://127.0.0.1:1/")
+    ).local_meta()
     assert meta.modified > 1000
 
 
@@ -60,7 +75,10 @@ SERVER = os.environ.get("ANKITUI_SYNC_TEST_URL")  # e.g. http://127.0.0.1:27701/
 USER = os.environ.get("ANKITUI_SYNC_TEST_USER", "alice:secret")
 
 
-@pytest.mark.skipif(not SERVER, reason="set ANKITUI_SYNC_TEST_URL to run against a real Anki sync server")
+@pytest.mark.skipif(
+    not SERVER,
+    reason="set ANKITUI_SYNC_TEST_URL to run against a real Anki sync server"
+)
 def test_two_clients_through_real_server(tmp_path):
     username, password = USER.split(":", 1)
     hkey = login(username, password, SERVER)
@@ -74,7 +92,9 @@ def test_two_clients_through_real_server(tmp_path):
             else:
                 syncer.full_download()
                 col = Collection(col.path)
-        MediaSyncer(col.media_dir, media_db_path(col), HttpSyncClient(hkey, SERVER)).sync()
+        MediaSyncer(
+            col.media_dir, media_db_path(col), HttpSyncClient(hkey, SERVER)
+        ).sync()
         return col
 
     a = Collection(str(tmp_path / "a" / "c.anki2"))

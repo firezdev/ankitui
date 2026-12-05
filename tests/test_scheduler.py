@@ -3,7 +3,12 @@ import time
 import pytest
 
 from ankitui.core import consts
-from ankitui.core.sched.scheduler import CRAM_ALL, CRAM_NEW, CustomStudyError, answer_button_time_collapsible
+from ankitui.core.sched.scheduler import (
+    CRAM_ALL,
+    CRAM_NEW,
+    CustomStudyError,
+    answer_button_time_collapsible
+)
 
 from conftest import add_basic, answer_next
 
@@ -21,7 +26,9 @@ def test_new_card_flow(col):
     card = answer_next(col, 3)
     assert card.type == consts.CARD_TYPE_REV and card.ivl == 1
     assert card.due == col.today + 1
-    revlog = col.db.execute("SELECT ease, ivl, lastIvl, type FROM revlog ORDER BY id").fetchall()
+    revlog = col.db.execute(
+        "SELECT ease, ivl, lastIvl, type FROM revlog ORDER BY id"
+    ).fetchall()
     assert revlog == [(3, -600, 0, 0), (3, 1, -600, 0)]
 
 
@@ -117,7 +124,9 @@ def test_unbury_on_new_day(col):
 
 def test_filtered_deck_preview_returns_card(col):
     add_basic(col, "a")
-    did, count = col.sched.create_filtered_deck("F", "is:new", 10, consts.DYN_ADDED, resched=False)
+    did, count = col.sched.create_filtered_deck(
+        "F", "is:new", 10, consts.DYN_ADDED, resched=False
+    )
     assert count == 1
     col.set_current_deck(did)
     qc = col.sched.get_next_card()
@@ -128,7 +137,9 @@ def test_filtered_deck_preview_returns_card(col):
 
 def test_filtered_deck_rescheduling(col):
     add_basic(col, "a")
-    did, _ = col.sched.create_filtered_deck("F", "deck:Default", 10, consts.DYN_DUE, resched=True)
+    did, _ = col.sched.create_filtered_deck(
+        "F", "deck:Default", 10, consts.DYN_DUE, resched=True
+    )
     col.set_current_deck(did)
     card = answer_next(col, 3)
     assert card.did == did and card.queue == consts.QUEUE_LRN and card.odue == card.due
@@ -138,7 +149,9 @@ def test_filtered_deck_rescheduling(col):
 
 def test_empty_filtered_deck_restores(col):
     add_basic(col, "a")
-    did, _ = col.sched.create_filtered_deck("F", "", 10, consts.DYN_RANDOM, resched=True)
+    did, _ = col.sched.create_filtered_deck(
+        "F", "", 10, consts.DYN_RANDOM, resched=True
+    )
     col.sched.empty_filtered_deck(did)
     card = col.get_card(col.find_cards("")[0])
     assert card.did == 1 and card.odid == 0 and card.due == 1
@@ -164,9 +177,11 @@ def test_custom_study_cram_with_tags(col):
     did = col.sched.custom_study(1, "cram", 100, cram_kind=CRAM_NEW, tags_include=["x"])
     assert col.sched.counts().new == 1
     col.set_current_deck(1)
-    did2 = col.sched.custom_study(1, "cram", 100, cram_kind=CRAM_ALL, tags_exclude=["x"])
+    did2 = col.sched.custom_study(
+        1, "cram", 100, cram_kind=CRAM_ALL, tags_exclude=["x"]
+    )
     assert did2 == did
-    assert len(col.find_cards(f"deck:\"{consts.CUSTOM_STUDY_DECK_NAME}\"")) == 1
+    assert len(col.find_cards(f'deck:"{consts.CUSTOM_STUDY_DECK_NAME}"')) == 1
 
 
 def test_mix_and_review_order(col):

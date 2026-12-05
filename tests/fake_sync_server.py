@@ -25,18 +25,30 @@ class FakeSyncServer:
 
             def do_POST(self):
                 length = int(self.headers.get("Content-Length", 0))
-                raw = zstandard.ZstdDecompressor().stream_reader(io.BytesIO(self.rfile.read(length))).read()
+                raw = (
+                    zstandard.ZstdDecompressor()
+                    .stream_reader(io.BytesIO(self.rfile.read(length)))
+                    .read()
+                )
                 header = json.loads(self.headers.get("anki-sync", "{}"))
                 body = json.loads(raw) if raw and raw[:1] in b"{[" else raw
                 path = self.path.lstrip("/")
                 server.requests.append((path, header, body))
-                if path.endswith("sync/meta") and server.redirect_meta_once and not path.startswith("shard/"):
+                if (
+                    path.endswith("sync/meta")
+                    and server.redirect_meta_once
+                    and not path.startswith("shard/")
+                ):
                     server.redirect_meta_once = False
                     self.send_response(308)
-                    self.send_header("Location", f"http://127.0.0.1:{server.port}/shard/")
+                    self.send_header(
+                        "Location", f"http://127.0.0.1:{server.port}/shard/"
+                    )
                     self.end_headers()
                     return
-                status, payload = server.handle(path.removeprefix("shard/"), header, body)
+                status, payload = server.handle(
+                    path.removeprefix("shard/"), header, body
+                )
                 data = json.dumps(payload).encode()
                 self.send_response(status)
                 if status == 200:
@@ -59,8 +71,17 @@ class FakeSyncServer:
         if header.get("k") != "HKEY":
             return 403, "invalid key"
         if path == "sync/meta":
-            return 200, {"mod": self.col_mod, "scm": self.col_scm, "usn": 0, "ts": int(time.time()),
-                         "msg": "", "cont": True, "hostNum": 0, "empty": True, "media_usn": 0}
+            return 200, {
+                "mod": self.col_mod,
+                "scm": self.col_scm,
+                "usn": 0,
+                "ts": int(time.time()),
+                "msg": "",
+                "cont": True,
+                "hostNum": 0,
+                "empty": True,
+                "media_usn": 0
+            }
         if path == "msync/begin":
             return 200, {"data": {"usn": 0, "sk": "x"}, "err": ""}
         if path == "msync/mediaSanity":

@@ -104,7 +104,12 @@ def _glob_to_regex(text: str) -> str:
 
 def escape_search_value(text: str) -> str:
     """Escape a literal value (e.g. a deck name) for use in a quoted search term."""
-    return text.replace("\\", "\\\\").replace("*", "\\*").replace("_", "\\_").replace('"', '\\"')
+    return (
+        text.replace("\\", "\\\\")
+        .replace("*", "\\*")
+        .replace("_", "\\_")
+        .replace('"', '\\"')
+    )
 
 
 class _Parser:
@@ -201,7 +206,9 @@ class _Parser:
         ords_by_mid: dict[int, list[int]] = {}
         for mid, ord_ in matches:
             ords_by_mid.setdefault(mid, []).append(ord_)
-        for nid, mid, flds in self.col.db.execute(f"SELECT id, mid, flds FROM notes WHERE mid IN ({q})"):
+        for nid, mid, flds in self.col.db.execute(
+            f"SELECT id, mid, flds FROM notes WHERE mid IN ({q})"
+        ):
             parts = flds.split("\x1f")
             for ord_ in ords_by_mid.get(mid, []):
                 if ord_ < len(parts) and regex.match(parts[ord_]):
@@ -249,7 +256,9 @@ class _Parser:
         if v == "review":
             return f"(c.type IN ({consts.CARD_TYPE_REV},{consts.CARD_TYPE_RELEARNING}))"
         if v == "due":
-            learn_cutoff = int(time.time()) + int(self.col.conf.get("collapseTime", 1200))
+            learn_cutoff = int(time.time()) + int(
+                self.col.conf.get("collapseTime", 1200)
+            )
             return (
                 f"((c.queue IN ({consts.QUEUE_REV},{consts.QUEUE_DAY_LRN}) AND "
                 f"(CASE WHEN c.odue != 0 THEN c.odue ELSE c.due END) <= {today}) OR "
@@ -259,7 +268,9 @@ class _Parser:
         if v == "suspended":
             return f"(c.queue = {consts.QUEUE_SUSPENDED})"
         if v == "buried":
-            return f"(c.queue IN ({consts.QUEUE_SCHED_BURIED},{consts.QUEUE_USER_BURIED}))"
+            return (
+                f"(c.queue IN ({consts.QUEUE_SCHED_BURIED},{consts.QUEUE_USER_BURIED}))"
+            )
         if v == "buried-sibling":
             return f"(c.queue = {consts.QUEUE_SCHED_BURIED})"
         if v == "buried-manually":
@@ -292,7 +303,11 @@ class _Parser:
 
     def t_note(self, value: str) -> str:
         regex = re.compile(_glob_to_regex(value), re.I)
-        mids = [str(int(m["id"])) for m in self.col.models.values() if regex.match(m["name"])]
+        mids = [
+            str(int(m["id"]))
+            for m in self.col.models.values()
+            if regex.match(m["name"])
+        ]
         return f"(n.mid IN ({','.join(mids)}))" if mids else "0"
 
     def t_mid(self, value: str) -> str:
@@ -340,7 +355,9 @@ class _Parser:
         )
 
     def t_prop(self, value: str) -> str:
-        m = re.match(r"^(ivl|due|reps|lapses|ease|pos)(<=|>=|!=|=|<|>)(-?[\d.]+)$", value, re.I)
+        m = re.match(
+            r"^(ivl|due|reps|lapses|ease|pos)(<=|>=|!=|=|<|>)(-?[\d.]+)$", value, re.I
+        )
         if not m:
             raise SearchError(f"Invalid property search: prop:{value}")
         prop, op, num = m.group(1).lower(), m.group(2), m.group(3)
@@ -371,11 +388,13 @@ ORDER_CLAUSES = {
     "cardEase": "c.factor",
     "cardReps": "c.reps",
     "cardLapses": "c.lapses",
-    "noteFld": "n.sfld COLLATE NOCASE, c.ord",
+    "noteFld": "n.sfld COLLATE NOCASE, c.ord"
 }
 
 
-def build_card_search(col: "Collection", query: str, order: str | None) -> tuple[str, list]:
+def build_card_search(
+    col: "Collection", query: str, order: str | None
+) -> tuple[str, list]:
     where, args = build_where(col, query)
     sql = f"SELECT c.id FROM cards c JOIN notes n ON c.nid = n.id WHERE {where}"
     if order:

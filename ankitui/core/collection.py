@@ -17,14 +17,19 @@ from datetime import datetime, timedelta, timezone
 
 from . import consts
 from .models import CARD_COLUMNS, NOTE_COLUMNS, Card, Note, field_names, stock_notetypes
-from .template import RenderedCard, cloze_numbers_in_fields, render_card, template_is_nonempty
+from .template import (
+    RenderedCard,
+    cloze_numbers_in_fields,
+    render_card,
+    template_is_nonempty
+)
 from .utils import (
     canonify_tags,
     field_checksum,
     guid64,
     int_time,
     join_tags,
-    strip_html_media,
+    strip_html_media
 )
 
 SCHEMA_SQL = """
@@ -90,7 +95,7 @@ def default_conf() -> dict:
         "rollover": 4,
         "creationOffset": local_minutes_west(),
         "newCardsIgnoreReviewLimit": False,
-        "applyAllParentLimits": False,
+        "applyAllParentLimits": False
     }
 
 
@@ -111,7 +116,7 @@ def default_deck_conf(conf_id: int = 1, name: str = "Default") -> dict:
             "initialFactor": 2500,
             "ints": [1, 4, 0],
             "order": 1,
-            "perDay": 20,
+            "perDay": 20
         },
         "rev": {
             "bury": False,
@@ -119,14 +124,14 @@ def default_deck_conf(conf_id: int = 1, name: str = "Default") -> dict:
             "ivlFct": 1.0,
             "maxIvl": 36500,
             "perDay": 200,
-            "hardFactor": 1.2,
+            "hardFactor": 1.2
         },
         "lapse": {
             "delays": [10.0],
             "leechAction": consts.LEECH_TAG_ONLY,
             "leechFails": 8,
             "minInt": 1,
-            "mult": 0.0,
+            "mult": 0.0
         },
         "newMix": consts.MIX_WITH_REVIEWS,
         "newPerDayMinimum": 0,
@@ -134,7 +139,7 @@ def default_deck_conf(conf_id: int = 1, name: str = "Default") -> dict:
         "reviewOrder": consts.REVIEW_ORDER_DAY,
         "newSortOrder": consts.NEW_SORT_TEMPLATE,
         "newGatherPriority": consts.NEW_GATHER_DECK,
-        "buryInterdayLearning": False,
+        "buryInterdayLearning": False
     }
 
 
@@ -150,7 +155,7 @@ def _deck_common(did: int, name: str) -> dict:
         "timeToday": [0, 0],
         "collapsed": False,
         "browserCollapsed": False,
-        "desc": "",
+        "desc": ""
     }
 
 
@@ -165,7 +170,7 @@ def default_normal_deck(did: int, name: str, conf_id: int = 1) -> dict:
             "reviewLimit": None,
             "newLimit": None,
             "reviewLimitToday": None,
-            "newLimitToday": None,
+            "newLimitToday": None
         }
     )
     return deck
@@ -183,14 +188,16 @@ def default_filtered_deck(did: int, name: str) -> dict:
             "previewDelay": 10,
             "previewAgainSecs": 60,
             "previewHardSecs": 600,
-            "previewGoodSecs": 0,
+            "previewGoodSecs": 0
         }
     )
     return deck
 
 
 def local_minutes_west(stamp: float | None = None) -> int:
-    dt = datetime.fromtimestamp(stamp if stamp is not None else time.time()).astimezone()
+    dt = datetime.fromtimestamp(
+        stamp if stamp is not None else time.time()
+    ).astimezone()
     offset = dt.utcoffset() or timedelta(0)
     return -int(offset.total_seconds() // 60)
 
@@ -225,7 +232,7 @@ def sched_timing_today(
     now: int,
     creation_offset: int | None,
     current_offset: int,
-    rollover: int | None,
+    rollover: int | None
 ) -> SchedTiming:
     """Port of rslib/src/scheduler/timing.rs."""
     if rollover is None:
@@ -233,9 +240,13 @@ def sched_timing_today(
         return SchedTiming(now, days, crt + (days + 1) * 86_400)
     cur_tz = _tz(current_offset)
     if creation_offset is None:
-        crt_at_rollover = int(_rollover_dt(datetime.fromtimestamp(crt, cur_tz), rollover).timestamp())
+        crt_at_rollover = int(
+            _rollover_dt(datetime.fromtimestamp(crt, cur_tz), rollover).timestamp()
+        )
         days = (now - crt_at_rollover) // 86_400
-        next_day = int(_rollover_dt(datetime.fromtimestamp(now, cur_tz), rollover).timestamp())
+        next_day = int(
+            _rollover_dt(datetime.fromtimestamp(now, cur_tz), rollover).timestamp()
+        )
         if next_day < now:
             next_day += 86_400
         return SchedTiming(now, max(days, 0), next_day)
@@ -257,7 +268,9 @@ class Collection:
         is_new = not os.path.exists(self.path) or os.path.getsize(self.path) == 0
         # sync runs in a worker thread while the UI waits, so allow cross-thread use
         self.db = sqlite3.connect(self.path, check_same_thread=False)
-        self.db.create_collation("unicase", lambda a, b: (a.lower() > b.lower()) - (a.lower() < b.lower()))
+        self.db.create_collation(
+            "unicase", lambda a, b: (a.lower() > b.lower()) - (a.lower() < b.lower())
+        )
         if is_new:
             self._create()
         self._load()
@@ -292,8 +305,8 @@ class Collection:
                 "{}",
                 json.dumps({"1": deck}),
                 json.dumps({"1": dconf}),
-                "{}",
-            ),
+                "{}"
+            )
         )
         self.db.commit()
         self._load()
@@ -308,7 +321,19 @@ class Collection:
         row = self.db.execute(
             "SELECT crt, mod, scm, ver, usn, ls, conf, models, decks, dconf, tags FROM col"
         ).fetchone()
-        (self.crt, self.mod, self.scm, self.ver, self.usn_, self.ls, conf, models, decks, dconf, tags) = row
+        (
+            self.crt,
+            self.mod,
+            self.scm,
+            self.ver,
+            self.usn_,
+            self.ls,
+            conf,
+            models,
+            decks,
+            dconf,
+            tags
+        ) = row
         if self.ver != consts.SCHEMA_VERSION:
             raise ValueError(
                 f"Unsupported collection schema version {self.ver}; "
@@ -338,8 +363,8 @@ class Collection:
                 json.dumps(self.models),
                 json.dumps(self.decks),
                 json.dumps(self.dconf),
-                json.dumps(self.tags),
-            ),
+                json.dumps(self.tags)
+            )
         )
         self.db.commit()
 
@@ -365,7 +390,7 @@ class Collection:
             now,
             self.conf.get("creationOffset"),
             local_minutes_west(now),
-            self.conf.get("rollover", 4),
+            self.conf.get("rollover", 4)
         )
 
     @property
@@ -393,7 +418,10 @@ class Collection:
         return self.decks.get(str(did))
 
     def all_decks(self) -> list[dict]:
-        return sorted(self.decks.values(), key=lambda d: [p.lower() for p in d["name"].split("::")])
+        return sorted(
+            self.decks.values(),
+            key=lambda d: [p.lower() for p in d["name"].split("::")]
+        )
 
     def all_deck_names(self, include_filtered: bool = True) -> list[str]:
         return [d["name"] for d in self.all_decks() if include_filtered or not d["dyn"]]
@@ -503,14 +531,21 @@ class Collection:
             if deck["dyn"]:
                 self.sched.empty_filtered_deck(d)
             else:
-                cids = [r[0] for r in self.db.execute("SELECT id FROM cards WHERE did=? OR odid=?", (d, d))]
+                cids = [
+                    r[0]
+                    for r in self.db.execute(
+                        "SELECT id FROM cards WHERE did=? OR odid=?", (d, d)
+                    )
+                ]
                 removed_cards += len(cids)
                 self.remove_cards_and_orphaned_notes(cids)
             if d == consts.DEFAULT_DECK_ID:
                 self.decks["1"]["name"] = "Default"
                 continue
             del self.decks[str(d)]
-            self.db.execute("INSERT INTO graves VALUES (?,?,?)", (self.usn(), d, GRAVE_DECK))
+            self.db.execute(
+                "INSERT INTO graves VALUES (?,?,?)", (self.usn(), d, GRAVE_DECK)
+            )
         if str(self.conf.get("curDeck")) not in self.decks:
             self.conf["curDeck"] = 1
         self.save()
@@ -532,7 +567,12 @@ class Collection:
     def deck_has_cards(self, did: int) -> bool:
         ids = self.child_ids(did, include_self=True)
         q = ",".join(str(i) for i in ids)
-        return self.db.execute(f"SELECT 1 FROM cards WHERE did IN ({q}) LIMIT 1").fetchone() is not None
+        return (
+            self.db.execute(
+                f"SELECT 1 FROM cards WHERE did IN ({q}) LIMIT 1"
+            ).fetchone()
+            is not None
+        )
 
     # ----------------------------------------------------------- deck configs
 
@@ -546,7 +586,9 @@ class Collection:
         return conf
 
     def all_configs(self) -> list[dict]:
-        return sorted(self.dconf.values(), key=lambda c: (c["id"] != 1, c["name"].lower()))
+        return sorted(
+            self.dconf.values(), key=lambda c: (c["id"] != 1, c["name"].lower())
+        )
 
     def add_config(self, name: str, clone_from: dict | None = None) -> dict:
         conf = copy.deepcopy(clone_from) if clone_from else default_deck_conf()
@@ -577,7 +619,9 @@ class Collection:
         self.sched.clear_queues()
 
     def decks_using_config(self, conf_id: int) -> list[dict]:
-        return [d for d in self.decks.values() if not d["dyn"] and d.get("conf") == conf_id]
+        return [
+            d for d in self.decks.values() if not d["dyn"] and d.get("conf") == conf_id
+        ]
 
     # -------------------------------------------------------------- notetypes
 
@@ -625,14 +669,20 @@ class Collection:
         return nt
 
     def notetype_use_count(self, mid: int) -> int:
-        return self.db.execute("SELECT count() FROM notes WHERE mid=?", (mid,)).fetchone()[0]
+        return self.db.execute(
+            "SELECT count() FROM notes WHERE mid=?", (mid,)
+        ).fetchone()[0]
 
     def remove_notetype(self, mid: int) -> None:
-        nids = [r[0] for r in self.db.execute("SELECT id FROM notes WHERE mid=?", (mid,))]
+        nids = [
+            r[0] for r in self.db.execute("SELECT id FROM notes WHERE mid=?", (mid,))
+        ]
         self.remove_notes(nids)
         self.models.pop(str(mid), None)
         if str(self.conf.get("curModel")) == str(mid):
-            self.conf["curModel"] = int(self.all_notetypes()[0]["id"]) if self.models else None
+            self.conf["curModel"] = (
+                int(self.all_notetypes()[0]["id"]) if self.models else None
+            )
         self.mark_schema_modified()
         self.save()
 
@@ -644,11 +694,13 @@ class Collection:
             guid=guid64(),
             mid=int(notetype["id"]),
             fields=[""] * len(notetype["flds"]),
-            tags=[],
+            tags=[]
         )
 
     def get_note(self, nid: int) -> Note | None:
-        row = self.db.execute(f"SELECT {NOTE_COLUMNS} FROM notes WHERE id=?", (nid,)).fetchone()
+        row = self.db.execute(
+            f"SELECT {NOTE_COLUMNS} FROM notes WHERE id=?", (nid,)
+        ).fetchone()
         return Note.from_row(row) if row else None
 
     def _note_sort_and_checksum(self, note: Note) -> tuple[str, int]:
@@ -665,9 +717,18 @@ class Collection:
         self.db.execute(
             f"INSERT OR REPLACE INTO notes ({NOTE_COLUMNS}) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             (
-                note.id, note.guid, note.mid, note.mod, note.usn, join_tags(note.tags),
-                note.flds, sfld, csum, note.flags, note.data,
-            ),
+                note.id,
+                note.guid,
+                note.mid,
+                note.mod,
+                note.usn,
+                join_tags(note.tags),
+                note.flds,
+                sfld,
+                csum,
+                note.flags,
+                note.data
+            )
         )
 
     def note_fields_map(self, note: Note) -> dict[str, str]:
@@ -682,7 +743,9 @@ class Collection:
             nums = cloze_numbers_in_fields(nt, note.fields)
             return sorted(n - 1 for n in nums if n > 0) or [0]
         fmap = self.note_fields_map(note)
-        return [t["ord"] for t in nt["tmpls"] if template_is_nonempty(nt, t, fmap, t["ord"])]
+        return [
+            t["ord"] for t in nt["tmpls"] if template_is_nonempty(nt, t, fmap, t["ord"])
+        ]
 
     def note_is_duplicate_or_empty(self, note: Note) -> str | None:
         """Return 'empty' / 'duplicate' / None for the first field, like Anki's add dialog."""
@@ -691,7 +754,8 @@ class Collection:
         csum = field_checksum(note.fields[0])
         first = strip_html_media(note.fields[0])
         for nid, flds in self.db.execute(
-            "SELECT id, flds FROM notes WHERE csum=? AND mid=? AND id!=?", (csum, note.mid, note.id)
+            "SELECT id, flds FROM notes WHERE csum=? AND mid=? AND id!=?",
+            (csum, note.mid, note.id)
         ):
             if strip_html_media(flds.split("\x1f")[0]) == first:
                 return "duplicate"
@@ -715,7 +779,11 @@ class Collection:
             target = did
             if nt.get("type") != consts.MODEL_CLOZE:
                 tmpl = nt["tmpls"][ord_]
-                if tmpl.get("did") and str(tmpl["did"]) in self.decks and not self.decks[str(tmpl["did"])]["dyn"]:
+                if (
+                    tmpl.get("did")
+                    and str(tmpl["did"]) in self.decks
+                    and not self.decks[str(tmpl["did"])]["dyn"]
+                ):
                     target = int(tmpl["did"])
             self._add_card(note.id, ord_, target, due)
         self.conf["curModel"] = note.mid
@@ -738,9 +806,12 @@ class Collection:
             ord=ord_,
             mod=int_time(),
             usn=self.usn(),
-            due=due,
+            due=due
         )
-        self.db.execute(f"INSERT INTO cards ({CARD_COLUMNS}) VALUES ({','.join('?' * 18)})", card.as_row())
+        self.db.execute(
+            f"INSERT INTO cards ({CARD_COLUMNS}) VALUES ({','.join('?' * 18)})",
+            card.as_row()
+        )
         return card
 
     def update_note(self, note: Note) -> int:
@@ -756,13 +827,17 @@ class Collection:
     def generate_missing_cards(self, note: Note) -> int:
         """Add cards required by the note's templates that don't exist yet."""
         existing = {
-            r[0]: r[1] for r in self.db.execute("SELECT ord, did FROM cards WHERE nid=?", (note.id,))
+            r[0]: r[1]
+            for r in self.db.execute(
+                "SELECT ord, did FROM cards WHERE nid=?", (note.id,)
+            )
         }
         created = 0
         missing = [o for o in self.card_ords_for_note(note) if o not in existing]
         if missing:
             row = self.db.execute(
-                "SELECT did, odid, due FROM cards WHERE nid=? ORDER BY ord LIMIT 1", (note.id,)
+                "SELECT did, odid, due FROM cards WHERE nid=? ORDER BY ord LIMIT 1",
+                (note.id,)
             ).fetchone()
             if row:
                 did = row[1] or row[0]
@@ -781,11 +856,15 @@ class Collection:
             return
         for chunk in _chunks(nids):
             q = ",".join(str(int(n)) for n in chunk)
-            cids = [r[0] for r in self.db.execute(f"SELECT id FROM cards WHERE nid IN ({q})")]
+            cids = [
+                r[0]
+                for r in self.db.execute(f"SELECT id FROM cards WHERE nid IN ({q})")
+            ]
             self._remove_cards_only(cids)
             self.db.execute(f"DELETE FROM notes WHERE id IN ({q})")
             self.db.executemany(
-                "INSERT INTO graves VALUES (?,?,?)", [(self.usn(), n, GRAVE_NOTE) for n in chunk]
+                "INSERT INTO graves VALUES (?,?,?)",
+                [(self.usn(), n, GRAVE_NOTE) for n in chunk]
             )
         self.save()
         self.sched.clear_queues()
@@ -796,7 +875,8 @@ class Collection:
             # like Anki, review history is kept when cards are deleted
             self.db.execute(f"DELETE FROM cards WHERE id IN ({q})")
             self.db.executemany(
-                "INSERT INTO graves VALUES (?,?,?)", [(self.usn(), c, GRAVE_CARD) for c in chunk]
+                "INSERT INTO graves VALUES (?,?,?)",
+                [(self.usn(), c, GRAVE_CARD) for c in chunk]
             )
 
     def remove_cards_and_orphaned_notes(self, cids: list[int]) -> None:
@@ -805,10 +885,20 @@ class Collection:
         nids = set()
         for chunk in _chunks(cids):
             q = ",".join(str(int(c)) for c in chunk)
-            nids |= {r[0] for r in self.db.execute(f"SELECT DISTINCT nid FROM cards WHERE id IN ({q})")}
+            nids |= {
+                r[0]
+                for r in self.db.execute(
+                    f"SELECT DISTINCT nid FROM cards WHERE id IN ({q})"
+                )
+            }
         self._remove_cards_only(cids)
         orphans = [
-            n for n in nids if self.db.execute("SELECT 1 FROM cards WHERE nid=? LIMIT 1", (n,)).fetchone() is None
+            n
+            for n in nids
+            if self.db.execute(
+                "SELECT 1 FROM cards WHERE nid=? LIMIT 1", (n,)
+            ).fetchone()
+            is None
         ]
         if orphans:
             for chunk in _chunks(orphans):
@@ -822,7 +912,9 @@ class Collection:
     # ------------------------------------------------------------------ cards
 
     def get_card(self, cid: int) -> Card | None:
-        row = self.db.execute(f"SELECT {CARD_COLUMNS} FROM cards WHERE id=?", (cid,)).fetchone()
+        row = self.db.execute(
+            f"SELECT {CARD_COLUMNS} FROM cards WHERE id=?", (cid,)
+        ).fetchone()
         return Card.from_row(row) if row else None
 
     def update_card(self, card: Card, touch: bool = True) -> None:
@@ -831,7 +923,7 @@ class Collection:
             card.usn = self.usn()
         self.db.execute(
             f"INSERT OR REPLACE INTO cards ({CARD_COLUMNS}) VALUES ({','.join('?' * 18)})",
-            card.as_row(),
+            card.as_row()
         )
 
     def card_count(self) -> int:
@@ -840,7 +932,9 @@ class Collection:
     def cards_of_note(self, nid: int) -> list[Card]:
         return [
             Card.from_row(r)
-            for r in self.db.execute(f"SELECT {CARD_COLUMNS} FROM cards WHERE nid=? ORDER BY ord", (nid,))
+            for r in self.db.execute(
+                f"SELECT {CARD_COLUMNS} FROM cards WHERE nid=? ORDER BY ord", (nid,)
+            )
         ]
 
     def render_card(self, card: Card, note: Note | None = None) -> RenderedCard:
@@ -858,9 +952,11 @@ class Collection:
                 "Type": nt["name"],
                 "Deck": deck["name"],
                 "Subdeck": deck["name"].split("::")[-1],
-                "Card": tmpl["name"] if nt.get("type") != consts.MODEL_CLOZE else f"Cloze {card.ord + 1}",
+                "Card": tmpl["name"]
+                if nt.get("type") != consts.MODEL_CLOZE
+                else f"Cloze {card.ord + 1}",
                 "CardFlag": f"flag{card.user_flag}" if card.user_flag else "",
-                "CardID": str(card.id),
+                "CardID": str(card.id)
             }
         )
         return render_card(nt, tmpl, fmap, card.ord)

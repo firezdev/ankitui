@@ -6,6 +6,7 @@ from datetime import date, timedelta
 
 from rich.text import Text
 
+
 def hbar(value: float, total: float, width: int, color: str) -> Text:
     """A horizontal bar with eighth-block precision."""
     if total <= 0 or width <= 0:
