@@ -145,6 +145,25 @@ question.
 Both engines were tested against Anki's own sync server
 (`python -m anki.syncserver`), with the official Anki client syncing alongside.
 
+### Images
+
+Pictures on cards are drawn with
+[textual-image](https://github.com/lnqs/textual-image), in the reviewer and in
+the browser's preview. Pick how in Settings (`,`) → "Card images":
+
+| Mode | Where it works |
+| --- | --- |
+| Auto | the best one the terminal reports support for (the default) |
+| Sixel | terminals with Sixel graphics: foot, WezTerm, Konsole, xterm (`-ti vt340`), Windows Terminal, ... |
+| Terminal graphics protocol | Kitty, Ghostty |
+| Half cells | any terminal with true colour; one cell is two coloured pixels |
+| Unicode | any terminal; coarser, with block characters |
+| Off | no pictures, only `[image: name]` |
+
+Images keep their aspect ratio and are never enlarged; large ones are shrunk to
+the width of the card and at most 20 rows. Files that are missing from the
+media folder, and remote (`https://`) images, are shown as `[image: name]`.
+
 ### Icons
 
 The interface uses [Nerd Font](https://www.nerdfonts.com) icons, so your
@@ -183,8 +202,7 @@ package with fuzz turned off):
 - Deck list counts and study queue counts: random deck trees with per-deck
   limits and sibling burying, with no differences.
 
-Not implemented: FSRS, audio playback and image display
-(media is shown as `[image: name]` and `♪ name` placeholders).
+Not implemented: FSRS and audio playback (sounds are shown as `♪ name`).
 
 ## Development
 

@@ -403,3 +403,62 @@ async def test_stacked_bars_have_no_gaps(tmp_path):
             # only the topmost cell of a bar may be half empty
             for char, style in bar[1:]:
                 assert char == "█" or " on " in style, (col, char, style)
+
+
+def test_image_helpers(tmp_path):
+    from ankitui.ui.card_view import fit_cells, media_file
+    from ankitui.ui.render import ImageRef, html_to_parts, html_to_text
+
+    parts = html_to_parts('<div>Q <b>x</b></div><img src="a b.png"><div>after</div>')
+    assert [type(p).__name__ for p in parts] == ["Text", "ImageRef", "Text"]
+    assert parts[1] == ImageRef("a b.png")
+    assert html_to_text('a<img src="x.png">b').plain == "a[image: x.png]b"
+
+    (tmp_path / "a b.png").write_bytes(b"x")
+    assert media_file(str(tmp_path), "a b.png") == str(tmp_path / "a b.png")
+    assert media_file(str(tmp_path), "a%20b.png") == str(tmp_path / "a b.png")
+    assert media_file(str(tmp_path), "../a b.png") == str(tmp_path / "a b.png")  # stays in the media folder
+    assert media_file(str(tmp_path), "https://example.com/a b.png") is None
+    assert media_file(str(tmp_path), "missing.png") is None
+
+    # 10x20 px cells: a 200x100 px image is 20x5 cells, never scaled up
+    assert fit_cells(200, 100, (10, 20), 80, 20) == (20, 5)
+    # too wide: scaled down to 40 columns, keeping the aspect ratio
+    assert fit_cells(1600, 400, (10, 20), 40, 20) == (40, 5)
+    # too tall: capped at 20 rows
+    assert fit_cells(100, 2000, (10, 20), 80, 20) == (2, 20)
+
+
+async def test_reviewer_shows_images(tmp_path, monkeypatch):
+    pytest.importorskip("textual_image")
+    from PIL import Image as PILImage
+    from textual.widgets import Static
+
+    from ankitui.ui.card_view import CardView
+
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
+    app = make_app(tmp_path)
+    async with app.run_test(size=(120, 40)) as pilot:
+        PILImage.new("RGB", (40, 20), "red").save(f"{app.col.media_dir}/pic.png")
+        add_basic(app.col, 'What? <img src="pic.png">', 'gone: <img src="missing.png">')
+        app.screen.refresh_decks()
+
+        app.settings["images"] = "halfcell"
+        await pilot.press("enter")
+        await pilot.pause()
+        view = app.screen.query_one("#card-content", CardView)
+        from textual_image.widget import HalfcellImage
+
+        assert len(view.query(HalfcellImage)) == 1
+        await pilot.press("space")
+        await pilot.pause()
+        # a missing file falls back to its name
+        texts = " ".join(str(s.render()) for s in view.query(Static))
+        assert "[image: missing.png]" in texts
+
+        app.settings["images"] = "off"
+        app.refresh_all_screens()
+        await pilot.pause()
+        assert len(view.query(HalfcellImage)) == 0
+        texts = " ".join(str(s.render()) for s in view.query(Static))
+        assert "[image: pic.png]" in texts

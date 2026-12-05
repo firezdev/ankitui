@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from html.parser import HTMLParser
 
 from rich.style import Style
@@ -37,9 +38,22 @@ def _css_color(value: str) -> str | None:
         return None
 
 
+@dataclass(frozen=True)
+class ImageRef:
+    """An <img> in card HTML, shown by CardView as a picture."""
+
+    src: str
+
+
+def image_placeholder(src: str) -> Text:
+    return Text(f"[image: {src}]", style=Style(color="magenta", italic=True))
+
+
 class _Renderer(HTMLParser):
-    def __init__(self) -> None:
+    def __init__(self, split_images: bool = False) -> None:
         super().__init__(convert_charrefs=True)
+        self.split_images = split_images
+        self.parts: list[Text | ImageRef] = []
         self.text = Text()
         self.styles: list[tuple[str, Style | None]] = []
         self.skip_depth = 0
@@ -102,7 +116,13 @@ class _Renderer(HTMLParser):
             return
         if tag == "img":
             src = attrs.get("src", "")
-            self._append(f"[image: {src}]", Style(color="magenta", italic=True))
+            if self.split_images and src:
+                self.parts.append(self.text)
+                self.parts.append(ImageRef(src))
+                self.text = Text()
+                self.pending_space = False
+            else:
+                self.text.append_text(image_placeholder(src))
             return
         if tag in _BLOCK_TAGS:
             self._newline()
@@ -192,7 +212,26 @@ def html_to_text(html: str, justify: str = "center") -> Text:
     renderer = _Renderer()
     renderer.feed(html)
     renderer.close()
-    text = renderer.text
+    return _tidy(renderer.text, justify)
+
+
+def html_to_parts(html: str, justify: str = "center") -> list[Text | ImageRef]:
+    """Render card HTML as text blocks with the images between them."""
+    renderer = _Renderer(split_images=True)
+    renderer.feed(html)
+    renderer.close()
+    parts: list[Text | ImageRef] = []
+    for part in renderer.parts + [renderer.text]:
+        if isinstance(part, ImageRef):
+            parts.append(part)
+        else:
+            text = _tidy(part, justify)
+            if text.plain:
+                parts.append(text)
+    return parts
+
+
+def _tidy(text: Text, justify: str) -> Text:
     lines = text.split("\n")
     # trim blank lines at both ends, and collapse runs of blank lines
     out = Text(justify=justify)

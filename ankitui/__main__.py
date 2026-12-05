@@ -30,6 +30,10 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     from .ui.app import AnkiTUI
+    from .ui.card_view import load_image_support
+
+    # textual-image probes the terminal on import, which must happen before Textual starts
+    load_image_support()
 
     AnkiTUI(args.collection, use_icons=args.icons).run()
 

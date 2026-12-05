@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
-from rich.console import Group
 from rich.rule import Rule
 from rich.text import Text
 from textual import on
@@ -19,7 +18,7 @@ from ..core.search import ORDER_CLAUSES, SearchError
 from ..core.utils import strip_html
 from .dialogs import ChoiceDialog, ConfirmDialog, PromptDialog
 from .icons import icon
-from .render import html_to_text
+from .card_view import CardView, card_parts
 from .reviewer import FLAG_COLORS, FLAG_NAMES, flag_label
 
 MAX_ROWS = 5000
@@ -60,7 +59,7 @@ class BrowserScreen(Screen):
             yield Button(icon("browse") + "Search", id="go")
         yield DataTable(id="browser-table", cursor_type="row", zebra_stripes=True)
         with VerticalScroll(id="browser-preview"):
-            yield Static("", id="preview")
+            yield CardView(id="preview")
         yield Footer()
 
     def on_mount(self) -> None:
@@ -166,20 +165,21 @@ class BrowserScreen(Screen):
 
     def update_preview(self) -> None:
         cid = self.selected_cid()
-        preview = self.query_one("#preview", Static)
-        if cid is None:
-            preview.update("")
-            return
-        card = self.col.get_card(cid)
+        preview = self.query_one("#preview", CardView)
+        card = self.col.get_card(cid) if cid is not None else None
         if card is None:
-            preview.update("")
+            preview.show([], None)
             return
         rendered = self.col.render_card(card)
-        q = html_to_text(rendered.question.replace("\x00TYPEANS\x00", ""))
-        a = html_to_text(rendered.answer.replace("\x00TYPEANS\x00", ""))
+        images = preview.images_enabled
+        q = card_parts(rendered.question.replace("\x00TYPEANS\x00", ""), images)
+        a = card_parts(rendered.answer.replace("\x00TYPEANS\x00", ""), images)
         note = self.col.get_note(card.nid)
         tags = Text("Tags: " + (" ".join(note.tags) or "-"), style="dim")
-        preview.update(Group(q, Rule("answer", style="dim"), a, tags))
+        preview.show([*q, Rule("answer", style="dim"), *a, tags], self.col.media_dir)
+
+    def refresh_view(self) -> None:
+        self.update_preview()
 
     @on(DataTable.RowHighlighted)
     def highlighted(self) -> None:

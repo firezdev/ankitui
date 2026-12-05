@@ -23,7 +23,7 @@ from ..core.utils import strip_html
 from .deck_picker import LEARN_COLOR, NEW_COLOR, REVIEW_COLOR
 from .dialogs import ChoiceDialog, ConfirmDialog, MessageDialog
 from .icons import icon
-from .render import html_to_text
+from .card_view import CardView
 
 FLAG_NAMES = {0: "No flag", 1: "Red", 2: "Orange", 3: "Green", 4: "Blue", 5: "Pink", 6: "Turquoise", 7: "Purple"}
 FLAG_COLORS = {1: "#ef4444", 2: "#f97316", 3: "#22c55e", 4: "#3b82f6", 5: "#ec4899", 6: "#14b8a6", 7: "#a855f7"}
@@ -69,7 +69,7 @@ class ReviewerScreen(Screen):
             yield Static("", id="review-timer")
         yield ProgressBar(total=1, show_eta=False, show_percentage=False, id="review-progress")
         with VerticalScroll(id="card-scroll"):
-            yield Static("", id="card-content")
+            yield CardView(id="card-content")
             yield Input(placeholder="Type the answer and press Enter", id="type-answer")
         with Horizontal(id="answer-bar"):
             yield Button("Show Answer", variant="primary", id="btn-show")
@@ -144,6 +144,11 @@ class ReviewerScreen(Screen):
         if self.showing_answer:
             self.show_answer()
         else:
+            # re-render for a changed image mode, keeping what was typed so far
+            type_input = self.query_one("#type-answer", Input)
+            typed = type_input.value
+            self.render_card_content(answer=False)
+            type_input.value = typed
             self.query_one("#btn-show", Button).label = icon("eye") + "Show Answer"
 
     def render_card_content(self, answer: bool) -> None:
@@ -165,7 +170,7 @@ class ReviewerScreen(Screen):
         else:
             type_input.remove_class("visible")
             self.type_correct = None
-        self.query_one("#card-content", Static).update(html_to_text(content))
+        self.query_one("#card-content", CardView).show_html(content, self.col.media_dir)
         scroll = self.query_one("#card-scroll", VerticalScroll)
         if answer and "id=answer" in content:
             scroll.scroll_end(animate=False)

@@ -12,6 +12,7 @@ from textual.widgets import Button, Footer, Header, Input, Label, Select, Static
 
 from ..core import ankilib_sync
 from ..core.sync import DEFAULT_ENDPOINT
+from .card_view import DEFAULT_IMAGE_MODE, IMAGE_MODES, load_image_support
 from .dialogs import ConfirmDialog, MessageDialog
 from .icons import icon
 from .settings import save_settings
@@ -69,6 +70,15 @@ class SettingsScreen(Screen):
                     value=self.app.theme,
                     id="theme",
                 )
+            with Horizontal(classes="opt-row"):
+                yield Label("Card images")
+                yield Select(
+                    [(label, mode) for mode, label in IMAGE_MODES.items()],
+                    allow_blank=False,
+                    value=settings.get("images", DEFAULT_IMAGE_MODE),
+                    id="images",
+                )
+            yield Static(self._images_help(), classes="opt-help", id="images-help")
 
             yield Label(icon("study") + "Studying", classes="opt-section")
             yield Static("These options apply to all decks and are synced with the collection.", classes="opt-help")
@@ -212,6 +222,20 @@ class SettingsScreen(Screen):
     def _theme(self, event: Select.Changed) -> None:
         if event.value is not Select.NULL and event.value != self.app.theme:
             self.app.theme = event.value
+
+    @on(Select.Changed, "#images")
+    def _images(self, event: Select.Changed) -> None:
+        if event.value is Select.NULL or event.value == self.app.settings.get("images", DEFAULT_IMAGE_MODE):
+            return
+        self._store("images", event.value)
+        self.app.refresh_all_screens()
+
+    @staticmethod
+    def _images_help() -> str:
+        if not load_image_support():
+            return "Install textual-image (pip install textual-image) to show pictures on cards."
+        return ("Sixel works in e.g. foot, WezTerm, Konsole, xterm -ti vt340; the graphics protocol in Kitty "
+                "and Ghostty. Half cells and Unicode work everywhere but look coarser.")
 
     # ----------------------------------------------------------- studying
 
