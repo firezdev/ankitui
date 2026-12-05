@@ -234,8 +234,7 @@ class SettingsScreen(Screen):
     def _images_help() -> str:
         if not load_image_support():
             return "Install textual-image (pip install textual-image) to show pictures on cards."
-        return ("Sixel works in e.g. foot, WezTerm, Konsole, xterm -ti vt340; the graphics protocol in Kitty "
-                "and Ghostty. Half cells and Unicode work everywhere but look coarser.")
+        return ("Hallfcell and unicode supported everywhere; sixel works in majority modern terminals; TGP is only for Kitty")
 
     # ----------------------------------------------------------- studying
 

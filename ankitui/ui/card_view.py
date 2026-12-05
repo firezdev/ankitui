@@ -18,11 +18,11 @@ from .render import ImageRef, html_to_parts, html_to_text, image_placeholder
 # setting value -> label, in the order shown in Settings
 IMAGE_MODES = {
     "auto": "Auto (best the terminal supports)",
-    "off": "Off (show file names)",
-    "unicode": "Unicode blocks",
-    "halfcell": "Half cells (coloured)",
+    "off": "Off",
+    "unicode": "Unicode",
+    "halfcell": "Halfcell",
     "sixel": "Sixel",
-    "tgp": "Terminal graphics protocol (Kitty)",
+    "tgp": "TGP (Kitty)"
 }
 DEFAULT_IMAGE_MODE = "auto"
 MAX_IMAGE_ROWS = 20
@@ -53,7 +53,7 @@ def image_widget_class(mode: str) -> type[Widget] | None:
         "unicode": ti.UnicodeImage,
         "halfcell": ti.HalfcellImage,
         "sixel": ti.SixelImage,
-        "tgp": ti.TGPImage,
+        "tgp": ti.TGPImage
     }.get(mode, ti.Image)
 
 
@@ -69,7 +69,9 @@ def media_file(media_dir: str, src: str) -> str | None:
     return None
 
 
-def fit_cells(px_width: int, px_height: int, cell: tuple[int, int], max_cols: int, max_rows: int) -> tuple[int, int]:
+def fit_cells(
+    px_width: int, px_height: int, cell: tuple[int, int], max_cols: int, max_rows: int
+) -> tuple[int, int]:
     """Size in cells for an image: its natural size, scaled down to fit, keeping the aspect ratio."""
     cell_w, cell_h = max(cell[0], 1), max(cell[1], 1)
     cols = px_width / cell_w
@@ -78,7 +80,9 @@ def fit_cells(px_width: int, px_height: int, cell: tuple[int, int], max_cols: in
     return max(1, ceil(cols * scale - 0.01)), max(1, ceil(rows * scale - 0.01))
 
 
-def card_parts(html: str, images: bool, justify: str = "center") -> list[Text | ImageRef]:
+def card_parts(
+    html: str, images: bool, justify: str = "center"
+) -> list[Text | ImageRef]:
     return html_to_parts(html, justify) if images else [html_to_text(html, justify)]
 
 
@@ -114,7 +118,9 @@ class CardView(Vertical):
     def show_html(self, html: str, media_dir: str | None) -> None:
         self.show(card_parts(html, self.images_enabled), media_dir)
 
-    def show(self, items: Sequence[RenderableType | ImageRef], media_dir: str | None) -> None:
+    def show(
+        self, items: Sequence[RenderableType | ImageRef], media_dir: str | None
+    ) -> None:
         widget_class = image_widget_class(self.image_mode)
         widgets: list[Widget] = []
         self._images = []
@@ -122,9 +128,15 @@ class CardView(Vertical):
             if not isinstance(item, ImageRef):
                 widgets.append(Static(item, classes="card-text"))
                 continue
-            path = media_file(media_dir, item.src) if media_dir and widget_class else None
+            path = (
+                media_file(media_dir, item.src) if media_dir and widget_class else None
+            )
             image = self._image_widget(widget_class, path) if path else None
-            widgets.append(Center(image) if image else Static(image_placeholder(item.src), classes="card-text"))
+            widgets.append(
+                Center(image)
+                if image
+                else Static(image_placeholder(item.src), classes="card-text")
+            )
         with self.app.batch_update():
             self.remove_children()
             self.mount_all(widgets)
@@ -139,7 +151,9 @@ class CardView(Vertical):
             widget = widget_class(
                 path,
                 classes="card-image",
-                on_error=lambda _err: Static(image_placeholder(os.path.basename(path)), classes="card-text"),
+                on_error=lambda _err: Static(
+                    image_placeholder(os.path.basename(path)), classes="card-text"
+                )
             )
         except Exception:
             return None
@@ -157,6 +171,8 @@ class CardView(Vertical):
         cell = get_cell_size()
         max_cols = self.content_size.width or max(self.app.size.width - 8, 10)
         for widget, px_width, px_height in self._images:
-            cols, rows = fit_cells(px_width, px_height, (cell.width, cell.height), max_cols, MAX_IMAGE_ROWS)
+            cols, rows = fit_cells(
+                px_width, px_height, (cell.width, cell.height), max_cols, MAX_IMAGE_ROWS
+            )
             widget.styles.width = cols
             widget.styles.height = rows
